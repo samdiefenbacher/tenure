@@ -4,6 +4,7 @@
 
 **A self-hosted learning platform that writes its own college-grade courses.**
 
+[![CI](https://img.shields.io/github/actions/workflow/status/samdiefenbacher/tenure/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/samdiefenbacher/tenure/actions/workflows/ci.yml)
 [![Railway ready](https://img.shields.io/badge/Railway-ready-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#deploy-to-railway)
 [![Go](https://img.shields.io/badge/Go-1.25-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev)
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)](https://svelte.dev)
@@ -190,15 +191,21 @@ That's appropriate for a single-user, password-protected app. It is **not** a ha
 
 ## Tests
 
-```bash
-go test ./...                                     # unit tests
-LMS_TEST_DATABASE_URL=postgres://lms:lms@localhost:5432/lms?sslmode=disable go test ./...
-```
+CI runs on every push and pull request (`.github/workflows/ci.yml`) in three jobs:
 
-Setting `LMS_TEST_DATABASE_URL` also runs the integration tests against a real Postgres. They cover:
-- curriculum context: digests, performance summaries, review-lesson insertion;
-- the error log;
-- the grading math.
+| Job | What it checks |
+| --- | --- |
+| **Go** | `gofmt`, `go vet`, then `go test -race` against a real Postgres. Code runner tests run Python, JavaScript, Go, C++ and Java programs, plus compile errors, runtime errors, timeouts and a scrubbed environment. Auth tests cover sessions, forged/expired cookies and production lock. API tests drive the HTTP server end to end: login, hidden-test stripping, reading position, grading and transcript. There are also unit tests for JSON extraction, prompts and the grading math. |
+| **Web** | Unit tests for the math equivalence checker (`npm test`, Node's built-in test runner), then a production build. |
+| **Docker** | Builds the production image and runs `scripts/smoke.sh` against it. The smoke test checks health, auth, the seeded course, the SPA, every toolchain, that submissions run as `nobody`, that secrets stay out of their environment and `/proc/1/environ`, and that infinite loops are killed. It also checks that a production container without a password stays locked. |
+
+Run them locally:
+
+```bash
+docker compose up -d
+LMS_TEST_DATABASE_URL=postgres://lms:lms@localhost:5432/lms?sslmode=disable go test ./...   # DB tests skip without this variable
+cd web && npm test
+```
 
 ---
 

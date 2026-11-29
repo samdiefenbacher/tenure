@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go · vet, format, tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lms
+          POSTGRES_PASSWORD: lms
+          POSTGRES_DB: lms
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      LMS_TEST_DATABASE_URL: postgres://lms:lms@localhost:5432/lms?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # Toolchains the code runner tests execute against.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Toolchain versions
+        run: python3 --version && node --version && go version && g++ --version | head -1 && java -version
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "Run gofmt on:"; echo "$unformatted"; exit 1; fi
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+
+  web:
+    name: Web · tests, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Docker image · smoke test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: lms
+          POSTGRES_PASSWORD: lms
+          POSTGRES_DB: lms
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PASSWORD: ci-password
+      CANARY: sk-ant-ci-canary-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: tenure:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start the app
+        run: |
+          docker run -d --name tenure --network host \
+            -e DATABASE_URL=postgres://lms:lms@localhost:5432/lms?sslmode=disable \
+            -e APP_PASSWORD="$PASSWORD" \
+            -e ANTHROPIC_API_KEY="$CANARY" \
+            tenure:ci
+      - name: Smoke test
+        run: scripts/smoke.sh
+      - name: Production without a password stays locked
+        run: |
+          docker run -d --name locked --network host -e PORT=8081 \
+            -e DATABASE_URL=postgres://lms:lms@localhost:5432/lms?sslmode=disable \
+            -e RAILWAY_ENVIRONMENT=ci \
+            tenure:ci
+          for _ in $(seq 1 60); do curl -fs localhost:8081/api/health >/dev/null && break; sleep 1; done
+          curl -fs localhost:8081/api/session | jq -e '.locked == true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8081/api/courses)" = 401
+      - name: Container logs
+        if: always()
+        run: docker logs tenure 2>&1 | tail -100

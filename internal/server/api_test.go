@@ -1,0 +1,212 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/samdiefenbacher/tenure/internal/auth"
+	"github.com/samdiefenbacher/tenure/internal/runner"
+	"github.com/samdiefenbacher/tenure/internal/store"
+)
+
+// ---------- unit tests (no database) ----------
+
+func TestSanitizeContentStripsHiddenTests(t *testing.T) {
+	raw := json.RawMessage(`{"blocks":[{"type":"code","id":"q1","tests":[
+		{"input":"1","output":"2","hidden":false},
+		{"input":"secret-in","output":"secret-out","hidden":true}]}]}`)
+	out := string(sanitizeContent(raw))
+	if strings.Contains(out, "secret-in") || strings.Contains(out, "secret-out") {
+		t.Fatalf("hidden test leaked: %s", out)
+	}
+	if !strings.Contains(out, `"input":"1"`) || !strings.Contains(out, `"hidden":true`) {
+		t.Fatalf("visible test or hidden placeholder missing: %s", out)
+	}
+}
+
+func TestFinalizeBlocksDedupesIDsAndVerifiesTests(t *testing.T) {
+	blocks := []any{
+		map[string]any{"type": "markdown", "md": "hi"},
+		map[string]any{"type": "mcq", "id": "q1"},
+		map[string]any{"type": "math", "id": "q1"}, // duplicate id
+		map[string]any{"type": "short"},            // missing id
+		map[string]any{"type": "code", "id": "c1",
+			"solution": map[string]any{"python": "n = int(input())\nprint(n * 2)\n"},
+			"tests": []any{
+				map[string]any{"input": "2\n", "output": "4"},
+				map[string]any{"input": "5\n", "output": "999", "hidden": true}, // wrong hand-written output
+			}},
+	}
+	finalizeBlocks(context.Background(), blocks)
+	ids := map[string]bool{}
+	for _, b := range blocks[1:4] {
+		id := b.(map[string]any)["id"].(string)
+		if id == "" || ids[id] {
+			t.Fatalf("ids not unique: %v", blocks)
+		}
+		ids[id] = true
+	}
+	if !runner.Languages()["python"] {
+		t.Skip("python not installed; skipping reference-solution verification")
+	}
+	code := blocks[4].(map[string]any)
+	if code["verified"] != "python" {
+		t.Fatalf("code block not verified: %v", code)
+	}
+	if got := code["tests"].([]any)[1].(map[string]any)["output"]; got != "10" {
+		t.Fatalf("expected output not corrected from the reference solution: %v", got)
+	}
+}
+
+// ---------- API tests (need Postgres) ----------
+
+type client struct {
+	t    *testing.T
+	base string
+	http *http.Client
+}
+
+func (c *client) do(method, path string, body any) (int, map[string]any) {
+	c.t.Helper()
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = strings.NewReader(string(b))
+	}
+	req, _ := http.NewRequest(method, c.base+path, rd)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := c.http.Do(req)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	var out map[string]any
+	if len(raw) > 0 && raw[0] == '{' {
+		json.Unmarshal(raw, &out)
+	} else if len(raw) > 0 && raw[0] == '[' {
+		out = map[string]any{"list": json.RawMessage(raw)}
+	} else {
+		out = map[string]any{"body": string(raw)}
+	}
+	return res.StatusCode, out
+}
+
+func TestAPI(t *testing.T) {
+	url := os.Getenv("LMS_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("LMS_TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	st, err := store.Open(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	web := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>Tenure</title>")}}
+	srv := httptest.NewServer(New(st, auth.New("test-password", "", false), Config{}, web).Routes())
+	defer srv.Close()
+	jar, _ := cookiejar.New(nil)
+	c := &client{t: t, base: srv.URL, http: &http.Client{Jar: jar}}
+
+	// Health and auth.
+	if code, _ := c.do("GET", "/api/health", nil); code != 200 {
+		t.Fatalf("health: %d", code)
+	}
+	if code, _ := c.do("GET", "/api/courses", nil); code != 401 {
+		t.Fatalf("unauthenticated courses: %d", code)
+	}
+	if code, _ := c.do("POST", "/api/login", map[string]string{"password": "nope"}); code != 401 {
+		t.Fatalf("wrong password: %d", code)
+	}
+	if code, _ := c.do("POST", "/api/login", map[string]string{"password": "test-password"}); code != 200 {
+		t.Fatalf("login: %d", code)
+	}
+	if _, s := c.do("GET", "/api/session", nil); s["authenticated"] != true {
+		t.Fatalf("session: %v", s)
+	}
+
+	// SPA fallback serves index.html for client routes.
+	if code, out := c.do("GET", "/courses/123", nil); code != 200 || !strings.Contains(out["body"].(string), "<title>Tenure</title>") {
+		t.Fatalf("SPA fallback: %d %v", code, out)
+	}
+
+	// A course with a lesson holding a hidden test, a quiz and a final exam.
+	id, err := st.CreateCourse(ctx, &store.Course{Title: "API test course", Prompt: "api test", Provider: "claude", Status: "ready"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.DeleteCourse(ctx, id)
+	if err := st.AppendOutline(ctx, id, []store.OutlineModule{
+		{Title: "M1", Lessons: []store.OutlineLesson{{Title: "L1", Kind: "lesson", Minutes: 240}, {Title: "Quiz", Kind: "quiz"}}},
+		{Title: "Final", Lessons: []store.OutlineLesson{{Title: "Final Exam", Kind: "exam"}}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	course, _ := st.GetCourse(ctx, id)
+	lessonID := course.Modules[0].Lessons[0].ID
+	quizID := course.Modules[0].Lessons[1].ID
+	examID := course.Modules[1].Lessons[0].ID
+	if err := st.SetLessonContent(ctx, lessonID, []byte(`{"blocks":[{"type":"markdown","md":"x"},{"type":"code","id":"c","tests":[{"input":"in","output":"out","hidden":true}]}]}`), "digest"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Lessons never expose hidden tests, and opening one marks it in progress.
+	_, l := c.do("GET", "/api/lessons/"+itoa(lessonID), nil)
+	if b, _ := json.Marshal(l["content"]); strings.Contains(string(b), `"output":"out"`) || l["progress"] != "in_progress" {
+		t.Fatalf("lesson: progress=%v content=%s", l["progress"], b)
+	}
+
+	// Reading position round-trips; furthest-read never goes backwards.
+	c.do("POST", "/api/lessons/"+itoa(lessonID)+"/position", map[string]any{"block": 1, "offset": 0.5, "pct": 60, "read": 70})
+	c.do("POST", "/api/lessons/"+itoa(lessonID)+"/position", map[string]any{"block": 0, "offset": 0.1, "pct": 5, "read": 10})
+	_, l = c.do("GET", "/api/lessons/"+itoa(lessonID), nil)
+	if l["readPct"] != 70.0 || l["resume"].(map[string]any)["block"] != 0.0 {
+		t.Fatalf("position: readPct=%v resume=%v", l["readPct"], l["resume"])
+	}
+
+	// Grades: first attempt counts, retakes don't; final once every assessment is taken.
+	c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 8, "maxScore": 10})
+	c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 10, "maxScore": 10})
+	_, cr := c.do("GET", "/api/courses/"+itoa(id), nil)
+	g := cr["grade"].(map[string]any)
+	if g["final"] != false || g["percent"] != 80.0 || g["letter"] != "B-" {
+		t.Fatalf("in-progress grade: %v", g)
+	}
+	c.do("POST", "/api/lessons/"+itoa(examID)+"/attempts", map[string]any{"score": 9, "maxScore": 10})
+	_, cr = c.do("GET", "/api/courses/"+itoa(id), nil)
+	g = cr["grade"].(map[string]any)
+	// quizzes 80 (weight 40) + final 90 (weight 35) → (3200 + 3150) / 75 = 84.7 → B
+	if g["final"] != true || g["percent"] != 84.7 || g["letter"] != "B" || g["forCredit"] != true {
+		t.Fatalf("final grade: %v", g)
+	}
+	_, tr := c.do("GET", "/api/transcript", nil)
+	if tr["gpa"] == nil || !strings.Contains(mustJSON(tr["courses"]), "API test course") {
+		t.Fatalf("transcript: %v", tr)
+	}
+
+	// The code runner is reachable through the API.
+	if runner.Languages()["python"] {
+		_, run := c.do("POST", "/api/run", map[string]string{"language": "python", "code": "print(input()[::-1])", "stdin": "abc"})
+		if got := run["run"].(map[string]any)["stdout"]; strings.TrimSpace(got.(string)) != "cba" {
+			t.Fatalf("run: %v", run)
+		}
+	}
+
+	// Error log endpoints work.
+	if code, _ := c.do("GET", "/api/errors", nil); code != 200 {
+		t.Fatalf("errors list: %d", code)
+	}
+}
+
+func itoa(n int64) string   { b, _ := json.Marshal(n); return string(b) }
+func mustJSON(v any) string { b, _ := json.Marshal(v); return string(b) }

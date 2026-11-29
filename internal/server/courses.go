@@ -329,7 +329,7 @@ func verifyCodeBlock(ctx context.Context, m map[string]any) {
 		}
 		for i, c := range rep.Cases {
 			if tm, ok := rawTests[i].(map[string]any); ok {
-				tm["output"] = strings.TrimRight(c.Actual, "\n")
+				tm["output"] = strings.TrimRight(c.Actual, "\r\n")
 			}
 		}
 		m["verified"] = lang
