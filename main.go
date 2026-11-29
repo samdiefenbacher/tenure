@@ -25,6 +25,7 @@ func env(k, def string) string {
 }
 
 func main() {
+	log.SetOutput(os.Stdout) // only real errors go to stderr (see server/errlog.go)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

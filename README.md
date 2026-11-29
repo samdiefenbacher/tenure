@@ -9,6 +9,7 @@ syllabus (lessons, labs, quizzes, a midterm and a final) and writes every lesson
 - **Code Lab and Math Lab.** Generate problems on any topic and difficulty, and keep a solved history.
 - **Tutor chat.** Streaming chat with Claude or GPT. Inside a lesson it already knows what you're studying. Any conversation can be turned into a course.
 - **Courses that build on themselves.** Each lesson records a *digest* of what it actually taught (concepts, notation, examples). Later lessons are written from those digests plus the full syllabus, so they reuse your notation and build on specific examples. Quizzes and exams first write any lessons they cover and then test what was actually taught. Your quiz and exam misses feed into later items, and a failed assessment can spawn a targeted **review lesson**. "Write all" goes strictly in order.
+- **Error log.** Every failed generation, chat or server error is written to Railway's logs and to an `error_log` table with the model's raw output attached. Browse it in **Settings → Error log**.
 - **Progress tracking.** Course progress ring, per-module bars, quiz averages, streaks and an activity heatmap.
 
 ## Stack

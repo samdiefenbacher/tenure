@@ -70,5 +70,8 @@ func (c *Claude) Stream(ctx context.Context, system string, msgs []Msg, maxToken
 	if message.StopReason == anthropic.StopReasonRefusal {
 		return sb.String(), errors.New("claude declined this request")
 	}
+	if message.StopReason == anthropic.StopReasonMaxTokens {
+		return sb.String(), fmt.Errorf("%w (max_tokens %d)", ErrTruncated, maxTokens)
+	}
 	return sb.String(), nil
 }

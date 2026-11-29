@@ -183,6 +183,7 @@
         <div class="mt-3 font-semibold">Generation failed</div>
         <div class="mt-1 break-words text-sm text-[var(--muted)]">{lesson.genError}</div>
         <button class="btn btn-primary mt-5" onclick={retryGen}><ArrowsClockwise size={15} /> Try again</button>
+        <a href="/settings" use:link class="mt-3 block text-xs text-[var(--faint)] hover:text-[var(--muted)]">Details in Settings → Error log</a>
       </div>
     {:else if content}
       <article class="mt-8">

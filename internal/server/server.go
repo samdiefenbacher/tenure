@@ -46,6 +46,7 @@ func New(st *store.Store, a *auth.Auth, env Config, web fs.FS) *Server {
 	s := &Server{store: st, auth: a, env: env, web: web, genSlots: make(chan struct{}, 4)}
 	s.reloadSettings(context.Background())
 	s.ai = ai.NewRegistry(s.keys)
+	errorSink = s.reportError
 	return s
 }
 
@@ -78,7 +79,7 @@ func (s *Server) keys() (string, string, string, string) {
 
 func (s *Server) Routes() http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RealIP, middleware.Recoverer)
+	r.Use(middleware.RealIP, s.recoverer)
 
 	r.Get("/api/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]string{"ok": "true"}) })
 	r.Get("/api/session", s.handleSession)
@@ -123,6 +124,10 @@ func (s *Server) Routes() http.Handler {
 
 		r.Get("/api/settings", s.handleGetSettings)
 		r.Put("/api/settings", s.handlePutSettings)
+
+		r.Get("/api/errors", s.handleListErrors)
+		r.Get("/api/errors/{id}", s.handleGetError)
+		r.Delete("/api/errors", s.handleClearErrors)
 	})
 
 	r.NotFound(s.serveSPA)
@@ -271,7 +276,11 @@ func serverErr(w http.ResponseWriter, err error) {
 		writeErr(w, 400, err.Error())
 		return
 	}
-	log.Printf("error: %v", err)
+	if errorSink != nil {
+		errorSink("http", "", err, "")
+	} else {
+		log.Printf("error: %v", err)
+	}
 	writeErr(w, 500, err.Error())
 }
 

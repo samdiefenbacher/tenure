@@ -795,3 +795,61 @@ func (s *Store) SetSetting(ctx context.Context, key, value string) error {
 	_, err := s.db.Exec(ctx, `INSERT INTO settings(key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=$2`, key, value)
 	return err
 }
+
+// ---------- error log ----------
+
+type ErrorEntry struct {
+	ID        int64     `json:"id"`
+	CreatedAt time.Time `json:"createdAt"`
+	Source    string    `json:"source"`
+	Ref       string    `json:"ref"`
+	Provider  string    `json:"provider"`
+	Model     string    `json:"model"`
+	Message   string    `json:"message"`
+	Detail    string    `json:"detail,omitempty"`
+	DetailLen int       `json:"detailLen"`
+}
+
+// LogError records an error and keeps only the newest 1000 rows.
+func (s *Store) LogError(ctx context.Context, e *ErrorEntry) error {
+	if _, err := s.db.Exec(ctx, `INSERT INTO error_log (source, ref, provider, model, message, detail) VALUES ($1,$2,$3,$4,$5,$6)`,
+		e.Source, e.Ref, e.Provider, e.Model, e.Message, e.Detail); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(ctx, `DELETE FROM error_log WHERE id <= (SELECT id FROM error_log ORDER BY id DESC OFFSET 1000 LIMIT 1)`)
+	return err
+}
+
+// ListErrors returns the newest entries without their (possibly huge) detail.
+func (s *Store) ListErrors(ctx context.Context, limit int) ([]ErrorEntry, error) {
+	rows, err := s.db.Query(ctx, `SELECT id, created_at, source, ref, provider, model, message, length(detail)
+		FROM error_log ORDER BY id DESC LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ErrorEntry{}
+	for rows.Next() {
+		var e ErrorEntry
+		if err := rows.Scan(&e.ID, &e.CreatedAt, &e.Source, &e.Ref, &e.Provider, &e.Model, &e.Message, &e.DetailLen); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) GetError(ctx context.Context, id int64) (*ErrorEntry, error) {
+	var e ErrorEntry
+	err := s.db.QueryRow(ctx, `SELECT id, created_at, source, ref, provider, model, message, detail, length(detail) FROM error_log WHERE id=$1`, id).
+		Scan(&e.ID, &e.CreatedAt, &e.Source, &e.Ref, &e.Provider, &e.Model, &e.Message, &e.Detail, &e.DetailLen)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return &e, err
+}
+
+func (s *Store) ClearErrors(ctx context.Context) error {
+	_, err := s.db.Exec(ctx, `DELETE FROM error_log`)
+	return err
+}

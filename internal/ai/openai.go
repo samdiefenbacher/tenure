@@ -95,6 +95,15 @@ func (o *OpenAI) Stream(ctx context.Context, system string, msgs []Msg, maxToken
 			return sb.String(), fmt.Errorf("openai: %s", msg)
 		case "error":
 			return sb.String(), fmt.Errorf("openai: %s", ev.Message)
+		case "response.incomplete":
+			reason := "unknown"
+			if ev.Response.IncompleteDetails != nil {
+				reason = ev.Response.IncompleteDetails.Reason
+			}
+			if reason == "max_output_tokens" {
+				return sb.String(), fmt.Errorf("%w (max_output_tokens %d)", ErrTruncated, maxTokens)
+			}
+			return sb.String(), fmt.Errorf("openai: response incomplete (%s)", reason)
 		}
 	}
 	return sb.String(), sc.Err()

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -147,7 +146,7 @@ func (s *Server) generateCourse(id int64, req genRequest) {
 	}()
 	cancel()
 	if err != nil {
-		log.Printf("course %d generation failed: %v", id, err)
+		s.reportError("course_generation", fmt.Sprintf("course %d: %q", id, req.Prompt), err, "")
 		s.store.SetCourseStatus(context.Background(), id, "error", err.Error())
 		return
 	}
@@ -208,6 +207,7 @@ lessons, labs, and a quiz ending each module). Do not repeat existing material.`
 			err = s.store.AppendOutline(ctx, c.ID, o.Modules)
 		}
 		if err != nil {
+			s.reportError("course_extend", fmt.Sprintf("course %d: %s", c.ID, c.Title), err, "")
 			s.store.SetCourseStatus(context.Background(), c.ID, "ready", "Extend failed: "+err.Error())
 			return
 		}

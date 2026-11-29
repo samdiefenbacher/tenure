@@ -153,6 +153,7 @@ func (s *Server) handleSendMessage(w http.ResponseWriter, r *http.Request) {
 		s.store.AddMessage(context.Background(), t.ID, "assistant", reply)
 	}
 	if err != nil {
+		s.reportError("chat", fmt.Sprintf("thread %d (%s:%s)", t.ID, p.Name(), p.Model()), err, reply)
 		send("error", map[string]string{"error": err.Error()})
 		return
 	}

@@ -59,39 +59,70 @@ func Complete(ctx context.Context, p Provider, system, prompt string, maxTokens 
 	return p.Stream(ctx, system, []Msg{{Role: "user", Content: prompt}}, maxTokens, nil)
 }
 
+// ErrTruncated means the reply hit the max_tokens limit; the returned text is incomplete.
+var ErrTruncated = errors.New("the reply hit the output token limit and was cut off")
+
+// GenError is a failed structured generation. It carries the raw model output so the failure can be
+// diagnosed from the error log.
+type GenError struct {
+	Provider, Model string
+	Err             error
+	Outputs         []string // raw reply of each attempt
+}
+
+func (e *GenError) Error() string { return e.Err.Error() }
+func (e *GenError) Unwrap() error { return e.Err }
+
+// Raw joins every attempt's output for logging.
+func (e *GenError) Raw() string {
+	var b strings.Builder
+	for i, o := range e.Outputs {
+		fmt.Fprintf(&b, "===== attempt %d (%d chars) =====\n%s\n", i+1, len(o), o)
+	}
+	return b.String()
+}
+
 // CompleteJSON asks for JSON, extracts it, and retries once with the parse error if it's malformed.
 func CompleteJSON(ctx context.Context, p Provider, system, prompt string, maxTokens int, out any) error {
 	system += "\n\nRespond with a single JSON object and nothing else — no prose, no markdown fences."
 	msgs := []Msg{{Role: "user", Content: prompt}}
-	var lastErr error
+	ge := &GenError{Provider: p.Name(), Model: p.Model()}
 	for attempt := 0; attempt < 2; attempt++ {
 		text, err := p.Stream(ctx, system, msgs, maxTokens, nil)
+		ge.Outputs = append(ge.Outputs, text)
 		if err != nil {
-			return err
+			ge.Err = err
+			return ge
 		}
-		raw := ExtractJSON(text)
-		if err := json.Unmarshal([]byte(raw), out); err == nil {
+		perr := json.Unmarshal([]byte(ExtractJSON(text)), out)
+		if perr == nil {
 			return nil
-		} else {
-			lastErr = err
 		}
+		ge.Err = fmt.Errorf("model returned invalid JSON: %w", perr)
 		msgs = append(msgs, Msg{Role: "assistant", Content: text},
-			Msg{Role: "user", Content: fmt.Sprintf("That was not valid JSON (%v). Reply again with ONLY the complete, valid JSON object.", lastErr)})
+			Msg{Role: "user", Content: fmt.Sprintf("That was not valid JSON (%v). Reply again with ONLY the complete, valid JSON object.", perr)})
 	}
-	return fmt.Errorf("model returned invalid JSON: %w", lastErr)
+	return ge
 }
 
-// ExtractJSON strips code fences / surrounding prose and returns the outermost {...}.
+// ExtractJSON returns the JSON object in a reply, tolerating a wrapping code fence or surrounding prose.
+// Lesson content itself contains ``` fences inside JSON strings, so a fence only counts as a wrapper
+// when the reply starts with one.
 func ExtractJSON(s string) string {
 	s = strings.TrimSpace(s)
-	if i := strings.Index(s, "```"); i >= 0 {
-		rest := s[i+3:]
+	if json.Valid([]byte(s)) {
+		return s
+	}
+	if strings.HasPrefix(s, "```") {
+		rest := s[3:]
 		if nl := strings.IndexByte(rest, '\n'); nl >= 0 {
 			rest = rest[nl+1:]
 		}
-		if j := strings.LastIndex(rest, "```"); j >= 0 {
-			s = strings.TrimSpace(rest[:j])
+		rest = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(rest), "```"))
+		if json.Valid([]byte(rest)) {
+			return rest
 		}
+		s = rest
 	}
 	start := strings.IndexByte(s, '{')
 	end := strings.LastIndexByte(s, '}')

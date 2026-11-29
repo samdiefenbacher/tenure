@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -23,7 +22,7 @@ func isAssessment(kind string) bool { return kind == "quiz" || kind == "exam" }
 func (s *Server) generateAll(courseID int64, provider string) {
 	ids, err := s.store.PendingLessonIDs(context.Background(), courseID)
 	if err != nil {
-		log.Printf("pending lessons: %v", err)
+		s.reportError("lesson_generation", fmt.Sprintf("course %d: listing pending lessons", courseID), err, "")
 		return
 	}
 	for _, id := range ids {
@@ -43,7 +42,7 @@ func (s *Server) generateLesson(id int64, provider string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 	defer cancel()
 	if err := s.writeLesson(ctx, id, provider); err != nil {
-		log.Printf("lesson %d generation failed: %v", id, err)
+		s.reportError("lesson_generation", s.lessonRef(id), err, "")
 		s.store.SetLessonGenError(context.Background(), id, err.Error())
 	}
 }
@@ -134,6 +133,7 @@ func (s *Server) ensureCovered(ctx context.Context, lc *store.LessonContext, pro
 			}
 			if claimed {
 				if err := s.writeLesson(ctx, l.ID, provider); err != nil {
+					s.reportError("lesson_generation", s.lessonRef(l.ID), err, "")
 					s.store.SetLessonGenError(context.Background(), l.ID, err.Error())
 					return fmt.Errorf("%q: %w", l.Title, err)
 				}
