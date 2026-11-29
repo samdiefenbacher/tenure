@@ -202,6 +202,24 @@ func TestAPI(t *testing.T) {
 		}
 	}
 
+	// "Ask about this" threads hang under a lesson section and stay out of the main chat list.
+	code, th := c.do("POST", "/api/chat/threads", map[string]any{"lessonId": lessonID, "anchor": "b0s1", "title": "Section", "section": "## Section\ntext"})
+	if code != 200 || th["anchor"] != "b0s1" {
+		t.Fatalf("create section thread: %d %v", code, th)
+	}
+	defer st.DeleteThread(ctx, int64(th["id"].(float64)))
+	if code, _ := c.do("POST", "/api/chat/threads", map[string]any{"anchor": "b0s1"}); code != 400 {
+		t.Fatalf("section thread without a lesson: %d", code)
+	}
+	_, lt := c.do("GET", "/api/lessons/"+itoa(lessonID)+"/threads", nil)
+	if s := mustJSON(lt["list"]); !strings.Contains(s, `"anchor":"b0s1"`) || !strings.Contains(s, `"messages":[]`) {
+		t.Fatalf("lesson threads: %s", s)
+	}
+	_, all := c.do("GET", "/api/chat/threads", nil)
+	if strings.Contains(mustJSON(all["list"]), `"anchor":"b0s1"`) {
+		t.Fatal("section thread leaked into the main chat list")
+	}
+
 	// Error log endpoints work.
 	if code, _ := c.do("GET", "/api/errors", nil); code != 200 {
 		t.Fatalf("errors list: %d", code)

@@ -9,8 +9,14 @@
   import ShortQ from './ShortQ.svelte';
   import CodeQ from './CodeQ.svelte';
   import Ring from '../Ring.svelte';
+  import SectionThread from '../SectionThread.svelte';
+  import { splitSections } from '../../lib/sections.js';
 
-  let { content, ctx, assessment = false, onsubmitted, onsolved, onreview } = $props();
+  // threads: "Ask about this" section threads for this lesson (not offered on graded quizzes/exams).
+  let { content, ctx, assessment = false, onsubmitted, onsolved, onreview, threads = null, onthread } = $props();
+  let sectionEls = $state({});
+  const threadFor = (anchor) => threads?.find((t) => t.anchor === anchor) ?? null;
+  const asking = $derived(!!onthread && !assessment && !!ctx?.lessonId);
   let reviewing = $state(false);
   const blocks = $derived(content?.blocks ?? []);
   const QUESTION = { mcq: MCQ, math: MathQ, short: ShortQ, code: CodeQ };
@@ -61,7 +67,17 @@
     {#each blocks as b, i}
       <div data-block={i} data-type={b.type}>
         {#if b.type === 'markdown'}
-          <Markdown src={b.md} />
+          {#if asking}
+            {#each splitSections(b.md) as sec, j}
+              {@const anchor = `b${i}s${j}`}
+              <div class={j ? 'mt-10' : ''} bind:this={sectionEls[anchor]}>
+                <Markdown src={sec.md} />
+                <SectionThread lessonId={ctx.lessonId} {anchor} heading={sec.heading} text={sec.md} sectionEl={sectionEls[anchor]} thread={threadFor(anchor)} onchange={(t) => onthread?.(anchor, t)} />
+              </div>
+            {/each}
+          {:else}
+            <Markdown src={b.md} />
+          {/if}
         {:else if b.type === 'callout'}
           <Callout block={b} />
         {:else if b.type === 'flashcards'}

@@ -71,6 +71,7 @@ Lessons aren't written in isolation:
   - a progress bar at the top of every course;
   - per-module progress, plus "% read" on lessons you've started;
   - day streaks and an activity heatmap.
+- **Ask about this.** Every section of a lesson has an *Ask about this* button. It slides open a tutor thread right under that section, and the tutor sees the section and the rest of the lesson. Select text first to quote it. Threads are saved, so a section you asked about shows "2 replies · continue" next time. Threads aren't offered on graded quizzes and exams.
 - **Tutor chat.** Streaming chat with Claude or GPT. It knows which course and lesson you're on.
 - **⌘K / Ctrl+K** jumps to any page, course or lesson.
 

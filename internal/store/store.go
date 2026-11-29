@@ -651,6 +651,8 @@ type Thread struct {
 	Provider  string    `json:"provider"`
 	CourseID  *int64    `json:"courseId"`
 	LessonID  *int64    `json:"lessonId"`
+	Anchor    string    `json:"anchor,omitempty"`  // section of the lesson an "Ask about this" thread hangs under
+	Section   string    `json:"section,omitempty"` // that section's text (and any quoted passage) for the tutor
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -664,7 +666,7 @@ type Message struct {
 }
 
 func (s *Store) ListThreads(ctx context.Context) ([]Thread, error) {
-	rows, err := s.db.Query(ctx, `SELECT id, title, provider, course_id, lesson_id, created_at, updated_at FROM chat_threads ORDER BY updated_at DESC LIMIT 100`)
+	rows, err := s.db.Query(ctx, `SELECT id, title, provider, course_id, lesson_id, created_at, updated_at FROM chat_threads WHERE anchor = '' ORDER BY updated_at DESC LIMIT 100`)
 	if err != nil {
 		return nil, err
 	}
@@ -682,8 +684,8 @@ func (s *Store) ListThreads(ctx context.Context) ([]Thread, error) {
 
 func (s *Store) GetThread(ctx context.Context, id int64) (*Thread, []Message, error) {
 	var t Thread
-	err := s.db.QueryRow(ctx, `SELECT id, title, provider, course_id, lesson_id, created_at, updated_at FROM chat_threads WHERE id=$1`, id).
-		Scan(&t.ID, &t.Title, &t.Provider, &t.CourseID, &t.LessonID, &t.CreatedAt, &t.UpdatedAt)
+	err := s.db.QueryRow(ctx, `SELECT id, title, provider, course_id, lesson_id, anchor, section, created_at, updated_at FROM chat_threads WHERE id=$1`, id).
+		Scan(&t.ID, &t.Title, &t.Provider, &t.CourseID, &t.LessonID, &t.Anchor, &t.Section, &t.CreatedAt, &t.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil, ErrNotFound
 	}
@@ -707,8 +709,55 @@ func (s *Store) GetThread(ctx context.Context, id int64) (*Thread, []Message, er
 }
 
 func (s *Store) CreateThread(ctx context.Context, t *Thread) error {
-	return s.db.QueryRow(ctx, `INSERT INTO chat_threads(title, provider, course_id, lesson_id) VALUES ($1,$2,$3,$4) RETURNING id, created_at, updated_at`,
-		t.Title, t.Provider, t.CourseID, t.LessonID).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
+	return s.db.QueryRow(ctx, `INSERT INTO chat_threads(title, provider, course_id, lesson_id, anchor, section) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, created_at, updated_at`,
+		t.Title, t.Provider, t.CourseID, t.LessonID, t.Anchor, t.Section).Scan(&t.ID, &t.CreatedAt, &t.UpdatedAt)
+}
+
+// SectionThread is an "Ask about this" thread with its messages.
+type SectionThread struct {
+	Thread
+	Messages []Message `json:"messages"`
+}
+
+// LessonSectionThreads returns every section thread of a lesson, oldest first, with messages.
+func (s *Store) LessonSectionThreads(ctx context.Context, lessonID int64) ([]SectionThread, error) {
+	rows, err := s.db.Query(ctx, `SELECT id, title, provider, course_id, lesson_id, anchor, section, created_at, updated_at
+		FROM chat_threads WHERE lesson_id=$1 AND anchor <> '' ORDER BY id`, lessonID)
+	if err != nil {
+		return nil, err
+	}
+	out := []SectionThread{}
+	idx := map[int64]int{}
+	for rows.Next() {
+		var t SectionThread
+		if err := rows.Scan(&t.ID, &t.Title, &t.Provider, &t.CourseID, &t.LessonID, &t.Anchor, &t.Section, &t.CreatedAt, &t.UpdatedAt); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		t.Messages = []Message{}
+		idx[t.ID] = len(out)
+		out = append(out, t)
+	}
+	rows.Close()
+	if len(out) == 0 {
+		return out, rows.Err()
+	}
+	mrows, err := s.db.Query(ctx, `SELECT m.id, m.thread_id, m.role, m.content, m.created_at FROM chat_messages m
+		JOIN chat_threads t ON t.id = m.thread_id WHERE t.lesson_id=$1 AND t.anchor <> '' ORDER BY m.id`, lessonID)
+	if err != nil {
+		return nil, err
+	}
+	defer mrows.Close()
+	for mrows.Next() {
+		var m Message
+		if err := mrows.Scan(&m.ID, &m.ThreadID, &m.Role, &m.Content, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		if i, ok := idx[m.ThreadID]; ok {
+			out[i].Messages = append(out[i].Messages, m)
+		}
+	}
+	return out, mrows.Err()
 }
 
 func (s *Store) UpdateThread(ctx context.Context, id int64, title, provider string) error {

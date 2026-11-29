@@ -32,6 +32,13 @@ func (s *Server) handleCreateThread(w http.ResponseWriter, r *http.Request) {
 	if t.Provider == "" {
 		t.Provider = "claude"
 	}
+	if t.Anchor != "" && t.LessonID == nil {
+		writeErr(w, 400, "a section thread needs a lessonId")
+		return
+	}
+	if len(t.Section) > 12000 {
+		t.Section = t.Section[:12000]
+	}
 	if err := s.store.CreateThread(r.Context(), &t); err != nil {
 		serverErr(w, err)
 		return
@@ -75,10 +82,24 @@ func (s *Server) studyContext(ctx context.Context, t *store.Thread, extra string
 			fmt.Fprintf(&b, "Course: %s — %s\nOutline:\n%s", c.Title, c.Description, outlineText(c))
 		}
 	}
+	if t.Anchor != "" && t.Section != "" {
+		fmt.Fprintf(&b, "\nSam pressed \"Ask about this\" on one section of the lesson. This thread is about that section:\n<section>\n%s\n</section>\n"+
+			"Answer in the context of that section and the lesson's notation. Reply conversationally, like a professor answering a question\n"+
+			"right after that part of the lecture: focused and clear, a few paragraphs at most unless Sam asks for more, with a small example when it helps.\n", t.Section)
+	}
 	if extra != "" {
 		fmt.Fprintf(&b, "\nWhat Sam is looking at right now:\n%s\n", extra)
 	}
 	return b.String()
+}
+
+func (s *Server) handleLessonThreads(w http.ResponseWriter, r *http.Request) {
+	ts, err := s.store.LessonSectionThreads(r.Context(), idParam(r))
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, ts)
 }
 
 // handleSendMessage streams the assistant reply as Server-Sent Events.
