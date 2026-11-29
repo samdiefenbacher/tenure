@@ -90,6 +90,7 @@ func (s *Server) Routes() http.Handler {
 		r.Use(s.auth.Middleware)
 		r.Get("/api/meta", s.handleMeta)
 		r.Get("/api/dashboard", s.handleDashboard)
+		r.Get("/api/transcript", s.handleTranscript)
 
 		r.Get("/api/courses", s.handleListCourses)
 		r.Post("/api/courses/generate", s.handleGenerateCourse)
@@ -207,7 +208,22 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		serverErr(w, err)
 		return
 	}
+	t, err := s.store.Transcript(r.Context())
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	d.GPA, d.CurrentGPA, d.Credits = t.GPA, t.CurrentGPA, t.Credits
 	writeJSON(w, 200, d)
+}
+
+func (s *Server) handleTranscript(w http.ResponseWriter, r *http.Request) {
+	t, err := s.store.Transcript(r.Context())
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, t)
 }
 
 // ---------- settings ----------

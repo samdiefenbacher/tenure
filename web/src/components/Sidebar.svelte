@@ -1,5 +1,5 @@
 <script>
-  import { SquaresFour, NotePencil, ChatCircle, Code, Sigma, GearSix, CircleNotch, SignOut, X, MagnifyingGlass } from 'phosphor-svelte';
+  import { SquaresFour, NotePencil, ChatCircle, Code, Sigma, GearSix, CircleNotch, SignOut, X, MagnifyingGlass, GraduationCap } from 'phosphor-svelte';
   import { app } from '../lib/state.svelte.js';
   import { route, link, navigate } from '../lib/router.svelte.js';
   import { api } from '../lib/api.js';
@@ -11,6 +11,7 @@
     { href: '/chat', name: 'chat', label: 'Tutor', icon: ChatCircle },
     { href: '/code', name: 'code', label: 'Code Lab', icon: Code },
     { href: '/math', name: 'math', label: 'Math Lab', icon: Sigma },
+    { href: '/transcript', name: 'transcript', label: 'Transcript', icon: GraduationCap },
   ];
 
   const pct = (c) => (c.lessonCount ? Math.round((c.completedCount / c.lessonCount) * 100) : 0);

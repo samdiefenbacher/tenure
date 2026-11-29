@@ -29,6 +29,7 @@
   const KIND_LABEL = { lesson: 'Lesson', lab: 'Lab', quiz: 'Quiz', exam: 'Exam', review: 'Review' };
   const phases = ['Reviewing the syllabus', 'Building intuition', 'Writing worked examples', 'Designing practice problems', 'Checking the answer key', 'Verifying test cases'];
   const assessment = $derived(lesson && (lesson.kind === 'quiz' || lesson.kind === 'exam'));
+  const gradedScore = $derived(course?.grade?.items?.find((it) => it.lessonId === lesson?.id)?.score ?? null);
 
   async function loadCourse(courseId) {
     course = await api.get(`/api/courses/${courseId}`);
@@ -186,6 +187,16 @@
         <a href="/settings" use:link class="mt-3 block text-xs text-[var(--faint)] hover:text-[var(--muted)]">Details in Settings → Error log</a>
       </div>
     {:else if content}
+      {#if assessment}
+        <div class="mt-6 rounded-xl border border-[var(--border)] px-4 py-3 text-sm {attempts.length ? 'text-[var(--muted)]' : ''}">
+          {#if attempts.length}
+            Retake: practice only. Your graded score stays at
+            <span class="tabular-nums text-[var(--text)]">{gradedScore != null ? `${Math.round(gradedScore)}%` : '—'}</span> (first attempt).
+          {:else}
+            <span class="font-medium">Graded {lesson.kind}.</span> <span class="text-[var(--muted)]">Your first submission counts toward your course grade and GPA. Retakes afterwards are practice.</span>
+          {/if}
+        </div>
+      {/if}
       <article class="mt-8">
         {#key lesson.id}
           <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} onreview={review} />
@@ -196,9 +207,9 @@
         <section class="glass mt-8 p-5">
           <div class="mb-3 flex items-center gap-2"><ClockCounterClockwise size={15} class="text-[var(--muted)]" /><span class="label">Attempt history</span></div>
           <div class="flex flex-wrap gap-2">
-            {#each attempts as a}
+            {#each attempts as a, i}
               {@const p = a.maxScore ? (a.score / a.maxScore) * 100 : 0}
-              <span class="chip {p >= 70 ? 'text-emerald-300' : 'text-amber-300'}" title={new Date(a.createdAt).toLocaleString()}>{Math.round(p)}%</span>
+              <span class="chip {p >= 70 ? 'text-emerald-300' : 'text-amber-300'}" title={new Date(a.createdAt).toLocaleString()}>{Math.round(p)}%{#if i === attempts.length - 1 && attempts.length < 20}<span class="ml-1 text-[var(--faint)]">graded</span>{/if}</span>
             {/each}
           </div>
         </section>

@@ -13,6 +13,7 @@ const table = [
   ['/math', 'math'],
   ['/math/:id', 'math'],
   ['/settings', 'settings'],
+  ['/transcript', 'transcript'],
 ];
 
 function match(path) {

@@ -20,6 +20,14 @@ func (s *Server) handleListCourses(w http.ResponseWriter, r *http.Request) {
 		serverErr(w, err)
 		return
 	}
+	grades, err := s.store.Grades(r.Context(), 0)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	for i := range cs {
+		cs[i].Grade = grades[cs[i].ID]
+	}
 	writeJSON(w, 200, cs)
 }
 
@@ -29,6 +37,12 @@ func (s *Server) handleGetCourse(w http.ResponseWriter, r *http.Request) {
 		serverErr(w, err)
 		return
 	}
+	grades, err := s.store.Grades(r.Context(), c.ID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	c.Grade = grades[c.ID]
 	writeJSON(w, 200, c)
 }
 

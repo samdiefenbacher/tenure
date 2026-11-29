@@ -107,10 +107,11 @@ type Course struct {
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 	// Aggregates, filled by ListCourses / GetCourse.
-	LessonCount    int      `json:"lessonCount"`
-	CompletedCount int      `json:"completedCount"`
-	AvgScore       *float64 `json:"avgScore"`
-	Modules        []Module `json:"modules,omitempty"`
+	LessonCount    int          `json:"lessonCount"`
+	CompletedCount int          `json:"completedCount"`
+	AvgScore       *float64     `json:"avgScore"`
+	Modules        []Module     `json:"modules,omitempty"`
+	Grade          *CourseGrade `json:"grade,omitempty"`
 }
 
 type Module struct {
@@ -558,6 +559,9 @@ type Dashboard struct {
 	LessonsTotal     int        `json:"lessonsTotal"`
 	LessonsCompleted int        `json:"lessonsCompleted"`
 	AvgScore         *float64   `json:"avgScore"`
+	GPA              *float64   `json:"gpa"`
+	CurrentGPA       *float64   `json:"currentGpa"`
+	Credits          int        `json:"credits"`
 	StreakDays       int        `json:"streakDays"`
 	PracticeSolved   int        `json:"practiceSolved"`
 	Heatmap          []DayCount `json:"heatmap"`

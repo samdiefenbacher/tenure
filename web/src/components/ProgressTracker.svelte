@@ -12,7 +12,6 @@
   const minutesLeft = $derived(lessons.filter((l) => l.progress !== 'completed').reduce((s, l) => s + (l.minutes || 0), 0));
   const assessments = $derived(lessons.filter((l) => l.kind === 'quiz' || l.kind === 'exam'));
   const scored = $derived(assessments.filter((l) => l.bestScore != null));
-  const avg = $derived(scored.length ? scored.reduce((s, l) => s + l.bestScore, 0) / scored.length : null);
   const next = $derived(lessons.find((l) => l.progress !== 'completed' && l.id !== currentLessonId) ?? null);
 
   const modPct = (m) => (m.lessons.length ? (m.lessons.filter((l) => l.progress === 'completed').length / m.lessons.length) * 100 : 0);
@@ -41,7 +40,7 @@
       <dl class="grid flex-1 grid-cols-2 gap-y-4 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border)]">
         {#each [
           ['Lessons', `${done}/${lessons.length}`],
-          ['Quiz avg', avg == null ? '—' : `${Math.round(avg)}%`],
+          ['Grade', course.grade?.letter || '—'],
           ['Assessed', `${scored.length}/${assessments.length}`],
           ['Remaining', fmtTime(minutesLeft)],
         ] as [label, value]}

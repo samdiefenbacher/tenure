@@ -4,6 +4,7 @@
   import { api } from '../lib/api.js';
   import { app } from '../lib/state.svelte.js';
   import { link } from '../lib/router.svelte.js';
+  import { letterColor, fmtGpa } from '../lib/grades.js';
 
   let dash = $state(null);
   let upNext = $state(null); // { course, lesson, pct }
@@ -93,12 +94,14 @@
     {#each [
       ['Day streak', dash?.streakDays ?? '—'],
       ['Lessons done', dash?.lessonsCompleted ?? '—'],
-      ['Quiz average', dash?.avgScore != null ? `${Math.round(dash.avgScore)}%` : '—'],
+      ['GPA', dash ? (dash.gpa != null ? fmtGpa(dash.gpa) : dash.currentGpa != null ? fmtGpa(dash.currentGpa) : '—') : '—', '/transcript',
+        dash?.gpa != null ? `${dash.credits} credits earned` : dash?.currentGpa != null ? 'current, in progress' : 'after your first quiz'],
       ['Problems solved', dash?.practiceSolved ?? '—'],
-    ] as [label, value]}
+    ] as [label, value, href, sub]}
       <div class="sm:px-6 sm:first:pl-0">
-        <dt class="text-xs text-[var(--faint)]">{label}</dt>
+        <dt class="text-xs text-[var(--faint)]">{#if href}<a {href} use:link class="hover:text-[var(--muted)]">{label} →</a>{:else}{label}{/if}</dt>
         <dd class="mt-1 font-display text-[2.4rem] leading-none tabular-nums">{value}</dd>
+        {#if sub}<div class="mt-1 text-xs text-[var(--faint)]">{sub}</div>{/if}
       </div>
     {/each}
   </dl>
@@ -114,7 +117,10 @@
         {#each courses as c (c.id)}
           {@const pct = c.lessonCount ? (c.completedCount / c.lessonCount) * 100 : 0}
           <a href="/courses/{c.id}" use:link class="group flex flex-col rounded-2xl border border-[var(--border)] bg-white/[0.02] p-5 transition-colors hover:border-[var(--border-strong)] hover:bg-white/[0.035]">
-            <div class="text-2xl">{c.emoji}</div>
+            <div class="flex items-start justify-between">
+              <div class="text-2xl">{c.emoji}</div>
+              {#if c.grade?.letter}<div class="text-right"><div class="font-display text-2xl leading-none {letterColor(c.grade.letter)}">{c.grade.letter}</div><div class="mt-1 text-[10px] text-[var(--faint)]">{c.grade.final ? 'final' : 'current'}</div></div>{/if}
+            </div>
             <div class="mt-4 line-clamp-2 text-[15px] font-medium leading-snug">{c.title}</div>
             <div class="mt-1 text-xs text-[var(--faint)]">{c.subject || 'Course'} · <span class="capitalize">{c.level}</span></div>
             <div class="mt-auto pt-5">
