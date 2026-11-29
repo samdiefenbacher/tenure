@@ -33,7 +33,7 @@
   <div class="flex items-center gap-2 px-3 pt-3">
     <a href="/" use:link class="flex flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-white/[0.05]">
       <svg viewBox="0 0 64 64" class="h-6 w-6"><rect width="64" height="64" rx="14" fill="#ececec" /><path d="M14 46 32 16l18 30H38l-6-10-6 10z" fill="#171717" /></svg>
-      <span class="font-display text-[1.35rem] leading-none">Tenure</span>
+      <span class="font-brand text-[1.05rem] leading-none">Tenure</span>
     </a>
     <a href="/new" use:link class="btn btn-ghost btn-sm !p-2" title="New course"><NotePencil size={19} /></a>
     <button class="btn btn-ghost btn-sm !p-2 lg:hidden" onclick={() => (app.sidebarOpen = false)} aria-label="Close menu"><X size={18} /></button>
