@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
 }
 
 /* Neutral, flat palette. --accent is intentionally near-white: primary actions and progress fills. */
@@ -21,7 +21,9 @@
   --accent: #ececec;
   --accent-2: #ececec;
   --accent-soft: rgb(255 255 255 / 0.08);
-  --good: #10a37f;
+  --brand: #5ad19a; /* the one accent: progress, completion, active state */
+  --brand-soft: rgb(90 209 154 / 0.12);
+  --good: #5ad19a;
   --bad: #f87171;
   --warn: #fbbf24;
   color-scheme: dark;
@@ -51,6 +53,32 @@ h1,
 h2,
 h3 {
   letter-spacing: -0.015em;
+}
+
+/* Instrument Serif ships one weight — never fake-bold it. */
+.font-display {
+  font-weight: 400 !important;
+  letter-spacing: -0.01em;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.page-in {
+  animation: page-in 0.22s ease-out both;
+}
+
+kbd {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  color: var(--faint);
+  background: var(--surface-2);
 }
 
 @layer components {

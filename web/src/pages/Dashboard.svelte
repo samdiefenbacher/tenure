@@ -1,154 +1,173 @@
 <script>
   import { onMount } from 'svelte';
-  import { Plus, Flame, BookOpenCheck, Target, Trophy, ArrowRight, Sparkles, Code2, Sigma, KeyRound } from '@lucide/svelte';
+  import { Plus, ArrowRight, Code, Sigma, Key, BookOpen, Flask, ListChecks, Exam, Clock } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app } from '../lib/state.svelte.js';
   import { link } from '../lib/router.svelte.js';
-  import Ring from '../components/Ring.svelte';
 
   let dash = $state(null);
+  let upNext = $state(null); // { course, lesson, pct }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const KIND = { lesson: ['Lesson', BookOpen], lab: ['Lab', Flask], quiz: ['Quiz', ListChecks], exam: ['Exam', Exam] };
 
   onMount(async () => {
-    app.hue = 265;
     dash = await api.get(`/api/dashboard?tz=${encodeURIComponent(tz)}`);
+  });
+
+  // The most recently touched course that still has something left to do.
+  $effect(() => {
+    const c = app.courses.find((c) => c.status === 'ready' && c.completedCount < c.lessonCount);
+    if (!c) return void (upNext = null);
+    api.get(`/api/courses/${c.id}`).then((full) => {
+      const lessons = full.modules.flatMap((m, mi) => m.lessons.map((l) => ({ ...l, moduleNo: mi + 1, moduleTitle: m.title })));
+      const lesson = lessons.find((l) => l.progress !== 'completed');
+      upNext = lesson ? { course: full, lesson, pct: (lessons.filter((l) => l.progress === 'completed').length / lessons.length) * 100 } : null;
+    });
   });
 
   const greeting = (() => {
     const h = new Date().getHours();
-    return h < 5 ? 'Burning the midnight oil' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   })();
 
-  const inProgress = $derived(app.courses.filter((c) => c.status === 'ready' && c.lessonCount > 0).slice(0, 6));
+  const courses = $derived(app.courses.filter((c) => c.status !== 'error'));
   const noKeys = $derived(!app.meta.providers?.claude && !app.meta.providers?.openai);
 
-  // 17 weeks × 7 days activity heatmap ending today.
   const heat = $derived.by(() => {
     const counts = Object.fromEntries((dash?.heatmap ?? []).map((d) => [d.day, d.count]));
     const days = [];
     const today = new Date();
     const start = new Date(today);
-    start.setDate(today.getDate() - (16 * 7 + today.getDay()));
+    start.setDate(today.getDate() - (19 * 7 + today.getDay()));
     for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
       const key = d.toLocaleDateString('en-CA');
       days.push({ key, count: counts[key] ?? 0 });
     }
     return days;
   });
-  const level = (n) => (n === 0 ? 0 : n < 3 ? 1 : n < 6 ? 2 : n < 10 ? 3 : 4);
+  const shade = (n) => ['rgb(255 255 255 / .05)', 'rgb(90 209 154 / .3)', 'rgb(90 209 154 / .5)', 'rgb(90 209 154 / .75)', 'rgb(90 209 154)'][n === 0 ? 0 : n < 3 ? 1 : n < 6 ? 2 : n < 10 ? 3 : 4];
   const ago = (t) => {
     const s = (Date.now() - new Date(t)) / 1000;
-    return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+    return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
   };
-  const activityLabel = { course_created: 'Created course', lesson_completed: 'Completed', attempt: 'Scored', practice_solved: 'Practice' };
+  const activityLabel = { course_created: 'Created', lesson_completed: 'Completed', attempt: 'Scored', practice_solved: 'Solved' };
 </script>
 
-<div class="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-  <header class="">
-    <div class="label">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-    <h1 class="mt-2 font-display text-3xl font-semibold">{greeting}, <span class="">Sam</span>.</h1>
-    <p class="mt-3 max-w-xl text-[var(--muted)]">What are we mastering today?</p>
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-14">
+  <header>
+    <div class="text-sm text-[var(--faint)]">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+    <h1 class="mt-1 font-display text-[3rem] leading-tight sm:text-[3.5rem]">{greeting}, Sam.</h1>
   </header>
 
   {#if noKeys}
-    <a href="/settings" use:link class="glass mt-6 flex items-center gap-3 border-amber-300/30 p-4 text-sm">
-      <KeyRound size={18} class="text-amber-300" />
-      <span class="flex-1">Connect Claude or OpenAI to generate courses and chat with your tutor.</span>
-      <span class="text-[var(--accent)]">Add API keys →</span>
+    <a href="/settings" use:link class="mt-6 flex items-center gap-3 rounded-xl border border-[var(--border)] bg-white/[0.02] px-4 py-3 text-sm transition-colors hover:bg-white/[0.04]">
+      <Key size={18} class="text-[var(--warn)]" />
+      <span class="flex-1 text-[var(--muted)]">Connect Claude or OpenAI to generate courses and use the tutor.</span>
+      <span class="flex items-center gap-1">Add keys <ArrowRight size={13} /></span>
     </a>
   {/if}
 
-  <section class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <!-- Up next -->
+  {#if upNext}
+    {@const [kindLabel, KindIcon] = KIND[upNext.lesson.kind] ?? KIND.lesson}
+    <a href="/lessons/{upNext.lesson.id}" use:link class="group mt-8 block overflow-hidden rounded-2xl border border-[var(--border)] bg-white/[0.025] transition-colors hover:border-[var(--border-strong)]">
+      <div class="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:p-7">
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-medium text-[var(--brand)]">Up next</div>
+          <div class="mt-2 font-display text-[2.1rem] leading-tight">{upNext.lesson.title}</div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--faint)]">
+            <span>{upNext.course.emoji} {upNext.course.title}</span>
+            <span>Module {upNext.lesson.moduleNo}</span>
+            <span class="flex items-center gap-1"><KindIcon size={14} /> {kindLabel}</span>
+            <span class="flex items-center gap-1"><Clock size={14} /> {upNext.lesson.minutes} min</span>
+          </div>
+        </div>
+        <span class="btn btn-primary self-start px-5 sm:self-center">Resume <ArrowRight size={15} weight="bold" class="transition-transform group-hover:translate-x-0.5" /></span>
+      </div>
+      <div class="h-1 bg-white/[0.05]"><div class="h-full bg-[var(--brand)] transition-all duration-700" style="width:{upNext.pct}%"></div></div>
+    </a>
+  {/if}
+
+  <!-- Stats -->
+  <dl class="mt-6 grid grid-cols-2 gap-y-5 rounded-2xl border border-[var(--border)] px-6 py-5 sm:grid-cols-4 sm:divide-x sm:divide-[var(--border)]">
     {#each [
-      { icon: Flame, label: 'Day streak', value: dash?.streakDays ?? '—', color: 'var(--muted)' },
-      { icon: BookOpenCheck, label: 'Lessons completed', value: dash ? `${dash.lessonsCompleted}` : '—', color: 'var(--accent)' },
-      { icon: Target, label: 'Avg. quiz score', value: dash?.avgScore != null ? `${Math.round(dash.avgScore)}%` : '—', color: 'var(--muted)' },
-      { icon: Trophy, label: 'Problems solved', value: dash?.practiceSolved ?? '—', color: 'var(--muted)' },
-    ] as s, i}
-      <div class="glass p-5">
-        <div class="flex items-center gap-2 text-xs text-[var(--muted)]"><s.icon size={15} style="color:{s.color}" /> {s.label}</div>
-        <div class="mt-2 font-display text-3xl font-semibold tabular-nums">{s.value}</div>
+      ['Day streak', dash?.streakDays ?? '—'],
+      ['Lessons done', dash?.lessonsCompleted ?? '—'],
+      ['Quiz average', dash?.avgScore != null ? `${Math.round(dash.avgScore)}%` : '—'],
+      ['Problems solved', dash?.practiceSolved ?? '—'],
+    ] as [label, value]}
+      <div class="sm:px-6 sm:first:pl-0">
+        <dt class="text-xs text-[var(--faint)]">{label}</dt>
+        <dd class="mt-1 font-display text-[2.4rem] leading-none tabular-nums">{value}</dd>
       </div>
     {/each}
-  </section>
+  </dl>
 
-  <section class="mt-10">
-    <div class="mb-4 flex items-end justify-between">
-      <h2 class="font-display text-xl font-semibold">Continue learning</h2>
-      <a href="/new" use:link class="btn btn-sm"><Plus size={14} /> New course</a>
+  <!-- Courses -->
+  <section class="mt-12">
+    <div class="mb-4 flex items-baseline justify-between">
+      <h2 class="font-display text-3xl">Your courses</h2>
+      <a href="/new" use:link class="btn btn-ghost btn-sm text-[var(--muted)]"><Plus size={15} /> New course</a>
     </div>
-    {#if inProgress.length}
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {#each inProgress as c, i (c.id)}
+    {#if courses.length}
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {#each courses as c (c.id)}
           {@const pct = c.lessonCount ? (c.completedCount / c.lessonCount) * 100 : 0}
-          <a href="/courses/{c.id}" use:link class="glass group relative overflow-hidden p-5 transition-transform hover:-translate-y-1" style="--hue:{c.hue}">
-            <div class="relative flex items-start gap-4">
-              <div class="min-w-0 flex-1">
-                <div class="text-3xl">{c.emoji}</div>
-                <div class="mt-3 line-clamp-2 font-display text-lg font-semibold leading-snug">{c.title}</div>
-                <div class="mt-1 text-xs text-[var(--muted)]">{c.subject || 'Course'} · {c.level}</div>
+          <a href="/courses/{c.id}" use:link class="group flex flex-col rounded-2xl border border-[var(--border)] bg-white/[0.02] p-5 transition-colors hover:border-[var(--border-strong)] hover:bg-white/[0.035]">
+            <div class="text-2xl">{c.emoji}</div>
+            <div class="mt-4 line-clamp-2 text-[15px] font-medium leading-snug">{c.title}</div>
+            <div class="mt-1 text-xs text-[var(--faint)]">{c.subject || 'Course'} · <span class="capitalize">{c.level}</span></div>
+            <div class="mt-auto pt-5">
+              <div class="flex items-center justify-between text-xs text-[var(--faint)]">
+                <span>{c.status === 'generating' ? 'Generating…' : `${c.completedCount} of ${c.lessonCount}`}</span>
+                <span class="tabular-nums">{Math.round(pct)}%</span>
               </div>
-              <Ring value={pct} size={58} stroke={5} />
-            </div>
-            <div class="relative mt-4 flex items-center justify-between text-xs text-[var(--faint)]">
-              <span>{c.completedCount}/{c.lessonCount} lessons</span>
-              <ArrowRight size={15} class="text-[var(--accent)] transition-transform group-hover:translate-x-1" />
+              <div class="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.08]"><div class="h-full rounded-full bg-[var(--brand)]" style="width:{pct}%"></div></div>
             </div>
           </a>
         {/each}
       </div>
     {:else}
-      <a href="/new" use:link class="glass group flex flex-col items-center justify-center p-12 text-center">
-        <Sparkles size={28} class="text-[var(--accent)]" />
-        <div class="mt-3 font-display text-xl font-semibold">Create your first course</div>
-        <div class="mt-1 text-sm text-[var(--muted)]">Describe anything — from quantum mechanics to system design interviews.</div>
+      <a href="/new" use:link class="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-strong)] p-12 text-center hover:bg-white/[0.02]">
+        <div class="font-display text-3xl">Create your first course</div>
+        <div class="mt-2 text-sm text-[var(--muted)]">Describe anything, from quantum mechanics to system design interviews.</div>
       </a>
     {/if}
   </section>
 
-  <section class="mt-10 grid gap-4 lg:grid-cols-[1fr_360px]">
-    <div class="glass p-5">
-      <div class="mb-4 flex items-center justify-between">
-        <h2 class="font-display text-lg font-semibold">Activity</h2>
-        <span class="text-xs text-[var(--faint)]">last 17 weeks</span>
+  <!-- Activity + labs -->
+  <section class="mt-12 grid gap-3 lg:grid-cols-[1fr_300px]">
+    <div class="rounded-2xl border border-[var(--border)] p-5">
+      <div class="mb-4 flex items-baseline justify-between">
+        <h2 class="text-sm font-medium">Activity</h2>
+        <span class="text-xs text-[var(--faint)]">last 20 weeks</span>
       </div>
-      <div class="grid grid-flow-col grid-rows-7 gap-[3px] overflow-x-auto pb-1">
+      <div class="grid grid-flow-col grid-rows-7 gap-[3px] overflow-x-auto">
         {#each heat as d}
-          <div
-            class="h-[13px] w-[13px] rounded-[3px] transition-colors"
-            title="{d.key}: {d.count} activities"
-            style="background:{['rgb(255 255 255 / .06)', 'rgb(16 163 127 / .35)', 'rgb(16 163 127 / .55)', 'rgb(16 163 127 / .8)', 'rgb(16 163 127)'][level(d.count)]}"
-          ></div>
+          <div class="h-[11px] w-[11px] rounded-[2px]" title="{d.key}: {d.count}" style="background:{shade(d.count)}"></div>
         {/each}
       </div>
-      <div class="mt-5 grid gap-3 sm:grid-cols-2">
-        <a href="/code" use:link class="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-4 transition-colors hover:bg-white/[0.04]">
-          <div class="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-[var(--muted)]"><Code2 size={19} /></div>
-          <div class="flex-1"><div class="font-semibold">Code Lab</div><div class="text-xs text-[var(--muted)]">Interview problems, real test runner</div></div>
-          <ArrowRight size={15} class="text-[var(--faint)] transition-transform group-hover:translate-x-1" />
-        </a>
-        <a href="/math" use:link class="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-4 transition-colors hover:bg-white/[0.04]">
-          <div class="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-[var(--muted)]"><Sigma size={19} /></div>
-          <div class="flex-1"><div class="font-semibold">Math Lab</div><div class="text-xs text-[var(--muted)]">Problem sets, symbolic answer checking</div></div>
-          <ArrowRight size={15} class="text-[var(--faint)] transition-transform group-hover:translate-x-1" />
-        </a>
-      </div>
-    </div>
-    <div class="glass p-5">
-      <h2 class="mb-4 font-display text-lg font-semibold">Recent</h2>
-      <div class="space-y-3">
-        {#each dash?.recent ?? [] as a}
-          <div class="flex items-start gap-3 text-sm">
-            <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span>
-            <div class="min-w-0 flex-1">
-              <div class="truncate"><span class="text-[var(--muted)]">{activityLabel[a.kind] ?? a.kind}</span> {a.label}</div>
-              <div class="text-xs text-[var(--faint)]">{ago(a.createdAt)}</div>
-            </div>
+      <div class="mt-6 space-y-2.5">
+        {#each (dash?.recent ?? []).slice(0, 6) as a}
+          <div class="flex items-baseline gap-3 text-sm">
+            <span class="w-8 shrink-0 text-right text-xs tabular-nums text-[var(--faint)]">{ago(a.createdAt)}</span>
+            <span class="truncate"><span class="text-[var(--faint)]">{activityLabel[a.kind] ?? a.kind}</span> {a.label}</span>
           </div>
         {:else}
-          <div class="text-sm text-[var(--faint)]">Nothing yet. Your learning history shows up here.</div>
+          <div class="text-sm text-[var(--faint)]">Your learning history will show up here.</div>
         {/each}
       </div>
+    </div>
+    <div class="grid gap-3">
+      {#each [['/code', Code, 'Code Lab', 'Interview problems with a real test runner'], ['/math', Sigma, 'Math Lab', 'Problem sets with symbolic answer checking']] as [href, Icon, title, desc]}
+        <a {href} use:link class="group flex flex-col rounded-2xl border border-[var(--border)] p-5 transition-colors hover:border-[var(--border-strong)] hover:bg-white/[0.02]">
+          <Icon size={22} class="text-[var(--muted)]" />
+          <div class="mt-auto pt-6">
+            <div class="flex items-center gap-1.5 font-medium">{title} <ArrowRight size={14} class="text-[var(--faint)] transition-transform group-hover:translate-x-0.5" /></div>
+            <div class="mt-0.5 text-sm text-[var(--faint)]">{desc}</div>
+          </div>
+        </a>
+      {/each}
     </div>
   </section>
 </div>

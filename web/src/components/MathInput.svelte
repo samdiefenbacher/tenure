@@ -1,7 +1,7 @@
 <script>
   // Rich math entry (MathLive) with a plain-text fallback. `value` is ascii-math / math.js syntax.
   import { onMount } from 'svelte';
-  import { Keyboard, Type } from '@lucide/svelte';
+  import { Keyboard, TextAa } from 'phosphor-svelte';
 
   let { value = $bindable(''), disabled = false, onenter } = $props();
   let el = $state();
@@ -45,5 +45,5 @@
   {#if !plain && ready}
     <button class="btn btn-sm" title="Math keyboard" onclick={() => (el?.focus(), window.mathVirtualKeyboard?.show())} {disabled}><Keyboard size={16} /></button>
   {/if}
-  <button class="btn btn-sm" title={plain ? 'Use equation editor' : 'Type plain text'} onclick={() => (plain = !plain)} {disabled}><Type size={16} /></button>
+  <button class="btn btn-sm" title={plain ? 'Use equation editor' : 'Type plain text'} onclick={() => (plain = !plain)} {disabled}><TextAa size={16} /></button>
 </div>

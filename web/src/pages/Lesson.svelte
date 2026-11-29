@@ -1,6 +1,6 @@
 <script>
-  import { onDestroy } from 'svelte';
-  import { ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, RefreshCw, MessageSquare, Clock, TriangleAlert, Wand2, History, Undo2 } from '@lucide/svelte';
+  import { onDestroy, onMount } from 'svelte';
+  import { ArrowUUpLeft, ArrowsClockwise, CaretLeft, CaretRight, ChatCircle, CheckCircle, CircleNotch, Clock, ClockCounterClockwise, MagicWand, Warning } from 'phosphor-svelte';
   import { api, refreshCourses } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
   import { link } from '../lib/router.svelte.js';
@@ -14,6 +14,17 @@
   let error = $state('');
   let timer;
   let phase = $state(0);
+  let readPct = $state(0);
+
+  onMount(() => {
+    const main = document.querySelector('main');
+    const onScroll = () => {
+      const max = main.scrollHeight - main.clientHeight;
+      readPct = max > 0 ? Math.min(100, (main.scrollTop / max) * 100) : 0;
+    };
+    main?.addEventListener('scroll', onScroll, { passive: true });
+    return () => main?.removeEventListener('scroll', onScroll);
+  });
 
   const KIND_LABEL = { lesson: 'Lesson', lab: 'Lab', quiz: 'Quiz', exam: 'Exam' };
   const phases = ['Reviewing the syllabus', 'Building intuition', 'Writing worked examples', 'Designing practice problems', 'Checking the answer key', 'Verifying test cases'];
@@ -115,7 +126,9 @@
   }
 </script>
 
-<div class="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+<div class="fixed left-0 right-0 top-0 z-30 h-[2px] lg:left-[264px]"><div class="h-full bg-[var(--brand)] transition-[width] duration-150" style="width:{readPct}%"></div></div>
+
+<div class="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
   {#if course}<div class="mb-6"><ProgressTracker {course} compact currentLessonId={+id} /></div>{/if}
 
   {#if error}
@@ -131,19 +144,19 @@
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <span class="chip chip-accent">{KIND_LABEL[lesson.kind] ?? 'Lesson'}</span>
         <span class="chip"><Clock size={11} /> {lesson.minutes} min</span>
-        {#if lesson.progress === 'completed'}<span class="chip text-emerald-300"><CircleCheck size={11} /> Completed</span>{/if}
+        {#if lesson.progress === 'completed'}<span class="chip text-emerald-300"><CheckCircle size={11} /> Completed</span>{/if}
         {#if lesson.bestScore != null}<span class="chip">Best {Math.round(lesson.bestScore)}%</span>{/if}
       </div>
-      <h1 class="mt-3 font-display text-3xl font-semibold leading-tight">{lesson.title}</h1>
+      <h1 class="mt-3 font-display text-[2.6rem] leading-[1.1]">{lesson.title}</h1>
       <p class="mt-2 text-[var(--muted)]">{lesson.summary}</p>
     </header>
 
     {#if lesson.genStatus === 'generating' || lesson.genStatus === 'pending'}
       <div class="glass mt-8 overflow-hidden p-8 text-center">
         <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[var(--accent)]">
-          <Wand2 size={26} class="text-black" />
+          <MagicWand size={26} class="text-black" />
         </div>
-        <div class="mt-5 font-display text-xl font-semibold">Writing this {KIND_LABEL[lesson.kind]?.toLowerCase() ?? 'lesson'}…</div>
+        <div class="mt-5 font-display text-2xl">Writing this {KIND_LABEL[lesson.kind]?.toLowerCase() ?? 'lesson'}…</div>
         {#key phase}<div class="mt-2 text-sm text-[var(--accent)]">{phases[phase]}</div>{/key}
         <div class="mx-auto mt-8 max-w-xl space-y-3 text-left">
           <div class="skeleton h-5 w-2/3"></div>
@@ -156,10 +169,10 @@
       </div>
     {:else if lesson.genStatus === 'error'}
       <div class="glass mt-8 p-8 text-center">
-        <TriangleAlert size={30} class="mx-auto text-[var(--bad)]" />
+        <Warning size={30} class="mx-auto text-[var(--bad)]" />
         <div class="mt-3 font-semibold">Generation failed</div>
         <div class="mt-1 break-words text-sm text-[var(--muted)]">{lesson.genError}</div>
-        <button class="btn btn-primary mt-5" onclick={retryGen}><RefreshCw size={15} /> Try again</button>
+        <button class="btn btn-primary mt-5" onclick={retryGen}><ArrowsClockwise size={15} /> Try again</button>
       </div>
     {:else if content}
       <article class="mt-8">
@@ -170,7 +183,7 @@
 
       {#if assessment && attempts.length}
         <section class="glass mt-8 p-5">
-          <div class="mb-3 flex items-center gap-2"><History size={15} class="text-[var(--muted)]" /><span class="label">Attempt history</span></div>
+          <div class="mb-3 flex items-center gap-2"><ClockCounterClockwise size={15} class="text-[var(--muted)]" /><span class="label">Attempt history</span></div>
           <div class="flex flex-wrap gap-2">
             {#each attempts as a}
               {@const p = a.maxScore ? (a.score / a.maxScore) * 100 : 0}
@@ -183,13 +196,13 @@
       <footer class="mt-10 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-6">
         {#if !assessment}
           {#if lesson.progress === 'completed'}
-            <button class="btn" onclick={() => setProgress('reset')}><Undo2 size={15} /> Mark incomplete</button>
+            <button class="btn" onclick={() => setProgress('reset')}><ArrowUUpLeft size={15} /> Mark incomplete</button>
           {:else}
-            <button class="btn btn-primary" onclick={() => setProgress('completed')}><CircleCheck size={16} /> Mark complete</button>
+            <button class="btn btn-primary" onclick={() => setProgress('completed')}><CheckCircle size={16} /> Mark complete</button>
           {/if}
         {/if}
-        <button class="btn btn-ghost btn-sm" onclick={() => (app.tutor.open = true)}><MessageSquare size={14} /> Ask tutor</button>
-        <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={regenerate}><RefreshCw size={14} /> Regenerate</button>
+        <button class="btn btn-ghost btn-sm" onclick={() => (app.tutor.open = true)}><ChatCircle size={14} /> Ask tutor</button>
+        <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={regenerate}><ArrowsClockwise size={14} /> Regenerate</button>
         {#if content.generatedBy}<span class="ml-auto text-[11px] text-[var(--faint)]">written by {content.generatedBy}</span>{/if}
       </footer>
     {/if}
@@ -197,14 +210,14 @@
     <nav class="mt-8 grid gap-3 sm:grid-cols-2">
       {#if prev}
         <a href="/lessons/{prev.id}" use:link class="glass group flex items-center gap-3 p-4 transition-colors hover:bg-white/[0.05]">
-          <ChevronLeft size={18} class="text-[var(--faint)] transition-transform group-hover:-translate-x-1" />
+          <CaretLeft size={18} class="text-[var(--faint)] transition-transform group-hover:-translate-x-1" />
           <div class="min-w-0"><div class="label">Previous</div><div class="truncate text-sm font-medium">{prev.title}</div></div>
         </a>
       {:else}<div></div>{/if}
       {#if next}
         <a href="/lessons/{next.id}" use:link class="glass group flex items-center justify-end gap-3 p-4 text-right transition-colors hover:bg-white/[0.05]">
           <div class="min-w-0"><div class="label">Next</div><div class="truncate text-sm font-medium">{next.title}</div></div>
-          <ChevronRight size={18} class="text-[var(--accent)] transition-transform group-hover:translate-x-1" />
+          <CaretRight size={18} class="text-[var(--accent)] transition-transform group-hover:translate-x-1" />
         </a>
       {/if}
     </nav>

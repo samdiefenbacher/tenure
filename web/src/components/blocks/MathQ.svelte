@@ -1,5 +1,5 @@
 <script>
-  import { Lightbulb, Eye } from '@lucide/svelte';
+  import { Eye, Lightbulb } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   import MathInput from '../MathInput.svelte';
   import QuestionShell from './QuestionShell.svelte';

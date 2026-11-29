@@ -10,8 +10,8 @@
   <svg width={size} height={size} class="-rotate-90">
     <defs>
       <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="var(--accent)" />
-        <stop offset="1" stop-color="var(--accent-2)" />
+        <stop offset="0" stop-color="var(--brand)" />
+        <stop offset="1" stop-color="var(--brand)" />
       </linearGradient>
     </defs>
     <circle cx={size / 2} cy={size / 2} {r} fill="none" stroke="rgb(255 255 255 / 0.08)" stroke-width={stroke} />
@@ -30,7 +30,7 @@
   </svg>
   <div class="absolute inset-0 grid place-items-center text-center">
     <div>
-      <div class="font-display font-semibold leading-none" style="font-size:{size * 0.24}px">{label || `${Math.round(pct)}%`}</div>
+      <div class="font-display leading-none" style="font-size:{size * 0.24}px">{label || `${Math.round(pct)}%`}</div>
       {#if sub}<div class="mt-1 text-[11px] text-[var(--muted)]">{sub}</div>{/if}
     </div>
   </div>

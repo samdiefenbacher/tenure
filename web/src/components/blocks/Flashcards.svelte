@@ -1,5 +1,5 @@
 <script>
-  import { ChevronLeft, ChevronRight, Shuffle, Layers } from '@lucide/svelte';
+  import { Cards, CaretLeft, CaretRight, Shuffle } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   let { block } = $props();
   let cards = $state([...(block.cards ?? [])]);
@@ -20,7 +20,7 @@
 {#if cards.length}
   <section class="glass p-5 sm:p-6">
     <header class="mb-4 flex items-center gap-2">
-      <Layers size={16} class="text-[var(--accent)]" />
+      <Cards size={16} class="text-[var(--accent)]" />
       <span class="label">Flashcards</span>
       <span class="ml-auto text-xs tabular-nums text-[var(--faint)]">{i + 1} / {cards.length}</span>
     </header>
@@ -36,9 +36,9 @@
       </div>
     </button>
     <div class="mt-4 flex justify-center gap-2">
-      <button class="btn btn-sm" onclick={() => go(-1)} aria-label="Previous"><ChevronLeft size={16} /></button>
+      <button class="btn btn-sm" onclick={() => go(-1)} aria-label="Previous"><CaretLeft size={16} /></button>
       <button class="btn btn-sm" onclick={shuffle}><Shuffle size={14} /> Shuffle</button>
-      <button class="btn btn-sm" onclick={() => go(1)} aria-label="Next"><ChevronRight size={16} /></button>
+      <button class="btn btn-sm" onclick={() => go(1)} aria-label="Next"><CaretRight size={16} /></button>
     </div>
   </section>
 {/if}

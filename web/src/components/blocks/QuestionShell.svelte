@@ -1,5 +1,5 @@
 <script>
-  import { CircleCheck, CircleX, CircleDot } from '@lucide/svelte';
+  import { CheckCircle, CircleHalf, XCircle } from 'phosphor-svelte';
   let { block, index = 0, result = null, kind = 'Question', children, actions, feedback } = $props();
   const pts = $derived(block.points ?? 1);
   const status = $derived(!result ? null : result.correct ? 'good' : result.score > 0 ? 'partial' : 'bad');
@@ -24,9 +24,9 @@
       {status === 'good' ? 'border-emerald-400/30 bg-emerald-400/[0.06]' : status === 'partial' ? 'border-amber-400/30 bg-amber-400/[0.06]' : 'border-rose-400/30 bg-rose-400/[0.06]'}"
     >
       <div class="mb-1 flex items-center gap-2 text-sm font-semibold">
-        {#if status === 'good'}<CircleCheck size={17} class="text-emerald-400" /> Correct
-        {:else if status === 'partial'}<CircleDot size={17} class="text-amber-400" /> Partial credit
-        {:else}<CircleX size={17} class="text-rose-400" /> Not quite{/if}
+        {#if status === 'good'}<CheckCircle size={17} class="text-emerald-400" /> Correct
+        {:else if status === 'partial'}<CircleHalf size={17} class="text-amber-400" /> Partial credit
+        {:else}<XCircle size={17} class="text-rose-400" /> Not quite{/if}
       </div>
       {@render feedback?.()}
     </div>

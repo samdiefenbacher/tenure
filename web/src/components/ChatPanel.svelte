@@ -1,5 +1,5 @@
 <script>
-  import { ArrowUp, Square, Sparkles, GraduationCap, LoaderCircle } from '@lucide/svelte';
+  import { ArrowUp, CircleNotch, GraduationCap, Sparkle, Stop } from 'phosphor-svelte';
   import { untrack } from 'svelte';
   import Markdown from './Markdown.svelte';
   import ProviderToggle from './ProviderToggle.svelte';
@@ -119,7 +119,7 @@
         <div class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--accent)]">
           <GraduationCap size={26} class="text-black" />
         </div>
-        <h2 class="mt-5 font-display text-2xl font-semibold">{lessonId ? 'Ask about this lesson' : 'What do you want to learn?'}</h2>
+        <h2 class="mt-5 font-display text-3xl">{lessonId ? 'Ask about this lesson' : 'What do you want to learn?'}</h2>
         <p class="mt-2 text-sm text-[var(--muted)]">
           {lessonId ? 'Your tutor has the full lesson in context and gives hints, not spoilers.' : 'Ask anything. When a conversation turns into a subject worth mastering, turn it into a full course.'}
         </p>
@@ -141,13 +141,13 @@
           {:else}
             <div class="flex gap-3">
               <div class="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent)]">
-                <Sparkles size={14} class="text-black" />
+                <Sparkle size={14} class="text-black" />
               </div>
               <div class="min-w-0 flex-1">
                 {#if m.content}
                   <Markdown src={m.content} class={compact ? 'prose-sm' : ''} />
                 {:else if m.streaming}
-                  <div class="flex items-center gap-2 pt-1 text-sm text-[var(--muted)]"><LoaderCircle size={14} class="spin" /> Thinking…</div>
+                  <div class="flex items-center gap-2 pt-1 text-sm text-[var(--muted)]"><CircleNotch size={14} class="spin" /> Thinking…</div>
                 {/if}
                 {#if m.error}<div class="mt-2 rounded-lg border border-rose-400/30 bg-rose-400/10 p-2 text-sm text-rose-200">{m.error}</div>{/if}
               </div>
@@ -175,7 +175,7 @@
           oninput={(e) => ((e.target.style.height = 'auto'), (e.target.style.height = e.target.scrollHeight + 'px'))}
         ></textarea>
         {#if sending}
-          <button class="btn btn-sm h-10 w-10 !p-0" onclick={stop} aria-label="Stop"><Square size={14} /></button>
+          <button class="btn btn-sm h-10 w-10 !p-0" onclick={stop} aria-label="Stop"><Stop size={14} /></button>
         {:else}
           <button class="btn btn-primary h-10 w-10 !p-0" onclick={send} disabled={!input.trim()} aria-label="Send"><ArrowUp size={18} /></button>
         {/if}

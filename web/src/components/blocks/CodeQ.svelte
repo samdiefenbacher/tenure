@@ -1,5 +1,5 @@
 <script>
-  import { Play, Send, LoaderCircle, RotateCcw, Eye, MessageSquare, Lock, CircleCheck, CircleX, Clock } from '@lucide/svelte';
+  import { ArrowCounterClockwise, ChatCircle, CheckCircle, CircleNotch, Clock, Eye, Lock, PaperPlaneRight, Play, XCircle } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   import CodeEditor from '../CodeEditor.svelte';
   import QuestionShell from './QuestionShell.svelte';
@@ -109,8 +109,8 @@
       {/each}
     </div>
     <div class="ml-auto flex gap-1">
-      <button class="btn btn-ghost btn-sm" title="Reset to starter code" onclick={() => (code = starter(lang))}><RotateCcw size={14} /></button>
-      <button class="btn btn-ghost btn-sm" onclick={askTutor}><MessageSquare size={14} /> Ask tutor</button>
+      <button class="btn btn-ghost btn-sm" title="Reset to starter code" onclick={() => (code = starter(lang))}><ArrowCounterClockwise size={14} /></button>
+      <button class="btn btn-ghost btn-sm" onclick={askTutor}><ChatCircle size={14} /> Ask tutor</button>
     </div>
   </div>
 
@@ -127,7 +127,7 @@
         <textarea class="input min-h-[90px] font-mono text-[12.5px]" bind:value={stdin} placeholder="stdin for Run"></textarea>
       {:else if tab === 'output'}
         {#if busy === 'run'}
-          <div class="flex items-center gap-2 text-[var(--muted)]"><LoaderCircle size={14} class="spin" /> Running…</div>
+          <div class="flex items-center gap-2 text-[var(--muted)]"><CircleNotch size={14} class="spin" /> Running…</div>
         {:else if runOut}
           {#if runOut.compileError}
             <pre class="whitespace-pre-wrap text-rose-300">{runOut.compileError}</pre>
@@ -143,7 +143,7 @@
         {/if}
       {:else}
         {#if busy === 'submit'}
-          <div class="flex items-center gap-2 text-[var(--muted)]"><LoaderCircle size={14} class="spin" /> Running all tests…</div>
+          <div class="flex items-center gap-2 text-[var(--muted)]"><CircleNotch size={14} class="spin" /> Running all tests…</div>
         {:else if report?.compileError}
           <pre class="whitespace-pre-wrap text-rose-300">{report.compileError}</pre>
         {:else if report}
@@ -151,7 +151,7 @@
             {#each report.cases as c}
               <div class="rounded-lg border p-2.5 {c.passed ? 'border-emerald-400/25 bg-emerald-400/[0.04]' : 'border-rose-400/25 bg-rose-400/[0.04]'}">
                 <div class="flex items-center gap-2 font-sans text-xs font-semibold">
-                  {#if c.passed}<CircleCheck size={14} class="text-emerald-400" />{:else}<CircleX size={14} class="text-rose-400" />{/if}
+                  {#if c.passed}<CheckCircle size={14} class="text-emerald-400" />{:else}<XCircle size={14} class="text-rose-400" />{/if}
                   Test {c.index + 1}
                   {#if c.hidden}<span class="chip !py-0"><Lock size={10} /> hidden</span>{/if}
                   {#if c.timedOut}<span class="chip !py-0 text-amber-300"><Clock size={10} /> timeout</span>{/if}
@@ -189,7 +189,7 @@
   {#snippet actions()}
     <button class="btn btn-sm" onclick={run} disabled={!!busy || locked}><Play size={14} /> Run</button>
     {#if !assessment}
-      <button class="btn btn-primary btn-sm" onclick={grade} disabled={!!busy || locked}><Send size={14} /> Submit</button>
+      <button class="btn btn-primary btn-sm" onclick={grade} disabled={!!busy || locked}><PaperPlaneRight size={14} /> Submit</button>
       {#if block.solution && Object.keys(block.solution).length}
         <button class="btn btn-ghost btn-sm" onclick={() => (showSolution = !showSolution)}><Eye size={14} /> {showSolution ? 'Hide' : 'Reveal'} solution</button>
       {/if}

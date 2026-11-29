@@ -1,5 +1,5 @@
 <script>
-  import { Sparkles, LoaderCircle, Wand2 } from '@lucide/svelte';
+  import { CircleNotch, MagicWand, Sparkle } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
@@ -46,8 +46,8 @@
 
 <div class="mx-auto max-w-4xl px-4 py-10 sm:px-8 sm:py-16">
   <div class="text-center">
-    <div class="chip chip-accent mx-auto"><Wand2 size={12} /> Course generator</div>
-    <h1 class="mt-4 font-display text-3xl font-semibold sm:text-4xl"><span class="">Learn anything.</span></h1>
+    <div class="chip chip-accent mx-auto"><MagicWand size={12} /> Course generator</div>
+    <h1 class="mt-4 font-display text-5xl"><span class="">Learn anything.</span></h1>
     <p class="mx-auto mt-4 max-w-xl text-[var(--muted)]">
       Describe what you want to master. Your AI professor designs a full syllabus — lessons, labs, quizzes, a midterm and a final — then writes each lesson as you reach it.
     </p>
@@ -72,7 +72,7 @@
         <input type="checkbox" bind:checked={generateAll} class="accent-[var(--accent)]" /> Write all lessons now
       </label>
       <button class="btn btn-primary ml-auto px-5" disabled={!prompt.trim() || busy} onclick={create}>
-        {#if busy}<LoaderCircle size={16} class="spin" />{:else}<Sparkles size={16} />{/if} Generate course
+        {#if busy}<CircleNotch size={16} class="spin" />{:else}<Sparkle size={16} />{/if} Generate course
       </button>
     </div>
   </div>

@@ -1,9 +1,8 @@
 <script>
   import { onDestroy } from 'svelte';
   import {
-    BookOpen, FlaskConical, ClipboardCheck, GraduationCap, CircleCheck, Circle, CircleDashed, LoaderCircle,
-    Wand2, Trash2, MessageSquare, Plus, RefreshCw, TriangleAlert, Clock,
-  } from '@lucide/svelte';
+    BookOpen, Flask, ListChecks, Exam, Check, CircleNotch, MagicWand, Trash, ChatCircle, Plus, ArrowsClockwise, Warning, Clock, ArrowRight,
+  } from 'phosphor-svelte';
   import { api, refreshCourses } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
   import { link, navigate } from '../lib/router.svelte.js';
@@ -17,16 +16,15 @@
   let timer;
 
   const KIND = {
-    lesson: { icon: BookOpen, label: 'Lesson', color: 'var(--muted)' },
-    lab: { icon: FlaskConical, label: 'Lab', color: 'var(--muted)' },
-    quiz: { icon: ClipboardCheck, label: 'Quiz', color: 'var(--muted)' },
-    exam: { icon: GraduationCap, label: 'Exam', color: 'var(--muted)' },
+    lesson: { icon: BookOpen, label: 'Lesson' },
+    lab: { icon: Flask, label: 'Lab' },
+    quiz: { icon: ListChecks, label: 'Quiz' },
+    exam: { icon: Exam, label: 'Exam' },
   };
 
   async function load() {
     try {
       course = await api.get(`/api/courses/${id}`);
-      app.hue = course.hue;
       error = '';
       const busy = course.status === 'generating' || course.modules.some((m) => m.lessons.some((l) => l.genStatus === 'generating'));
       clearTimeout(timer);
@@ -69,121 +67,135 @@
     await refreshCourses();
     navigate('/');
   }
-  function tutor() {
-    app.tutor.open = true;
-  }
 
   const pending = $derived(course ? course.modules.flatMap((m) => m.lessons).filter((l) => l.genStatus !== 'ready').length : 0);
+  const nextId = $derived(course?.modules.flatMap((m) => m.lessons).find((l) => l.progress !== 'completed')?.id ?? null);
+  const modDone = (m) => m.lessons.length > 0 && m.lessons.every((l) => l.progress === 'completed');
+  const modStarted = (m) => m.lessons.some((l) => l.progress);
 </script>
 
 {#if error}
   <div class="p-10 text-center text-[var(--bad)]">{error}</div>
 {:else if !course}
-  <div class="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-8">
+  <div class="mx-auto max-w-4xl space-y-4 px-4 py-10 sm:px-8">
     <div class="skeleton h-12 w-2/3"></div>
-    <div class="skeleton h-48"></div>
+    <div class="skeleton h-40"></div>
     <div class="skeleton h-72"></div>
   </div>
 {:else if course.status === 'generating' && !course.modules.length}
   <div class="grid min-h-[80vh] place-items-center p-8 text-center">
     <div class="max-w-md">
-      <div class="relative mx-auto h-28 w-28">
-        <div class="relative grid h-28 w-28 place-items-center rounded-full bg-[var(--accent)]">
-          <Wand2 size={40} class="text-black" />
-        </div>
-      </div>
-      <h1 class="mt-8 font-display text-3xl font-semibold">Designing your syllabus</h1>
-      <p class="mt-3 text-[var(--muted)]">Your professor is structuring modules, labs, quizzes and exams for:</p>
-      <p class="mt-3 rounded-xl border border-[var(--border)] bg-black/20 p-3 text-sm italic text-[#d4d2e6]">"{course.prompt}"</p>
-      <p class="mt-4 text-xs text-[var(--faint)]">This usually takes 30–90 seconds.</p>
+      <CircleNotch size={32} class="spin mx-auto text-[var(--muted)]" />
+      <h1 class="mt-6 font-display text-[2.6rem] leading-tight">Designing your syllabus</h1>
+      <p class="mt-3 text-[var(--muted)]">Structuring modules, labs, quizzes and exams for:</p>
+      <p class="mt-4 rounded-xl border border-[var(--border)] bg-white/[0.03] p-4 text-sm italic text-[#d4d4d4]">"{course.prompt}"</p>
+      <p class="mt-4 text-xs text-[var(--faint)]">Usually 30–90 seconds.</p>
     </div>
   </div>
 {:else if course.status === 'error' && !course.modules.length}
   <div class="grid min-h-[70vh] place-items-center p-8 text-center">
     <div class="max-w-md">
-      <TriangleAlert size={36} class="mx-auto text-[var(--bad)]" />
-      <h1 class="mt-4 font-display text-2xl font-semibold">Couldn't generate this course</h1>
+      <Warning size={32} class="mx-auto text-[var(--bad)]" />
+      <h1 class="mt-4 font-display text-[2.2rem]">Couldn't generate this course</h1>
       <p class="mt-2 break-words text-sm text-[var(--muted)]">{course.error}</p>
       <div class="mt-6 flex justify-center gap-2">
-        <button class="btn btn-primary" onclick={retry}><RefreshCw size={15} /> Try again</button>
-        <button class="btn" onclick={remove}><Trash2 size={15} /> Delete</button>
+        <button class="btn btn-primary" onclick={retry}><ArrowsClockwise size={15} /> Try again</button>
+        <button class="btn" onclick={remove}><Trash size={15} /> Delete</button>
       </div>
     </div>
   </div>
 {:else}
-  <div class="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
-    <header class="flex flex-col gap-5 sm:flex-row sm:items-start">
-      <div class="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-[var(--accent-soft)] text-5xl ring-1 ring-[rgb(255_255_255/0.25)]">{course.emoji}</div>
-      <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap gap-2">
-          {#if course.subject}<span class="chip chip-accent">{course.subject}</span>{/if}
-          <span class="chip capitalize">{course.level}</span>
-          <span class="chip">{course.modules.length} modules</span>
-          <span class="chip">via {course.provider === 'openai' ? 'Codex / GPT' : 'Claude'}</span>
-        </div>
-        <h1 class="mt-3 font-display text-3xl font-semibold leading-tight">{course.title}</h1>
-        <p class="mt-2 max-w-3xl text-[var(--muted)]">{course.description}</p>
+  <div class="mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12">
+    <header>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--faint)]">
+        <span class="text-base">{course.emoji}</span>
+        {#if course.subject}<span>{course.subject}</span><span>·</span>{/if}
+        <span class="capitalize">{course.level}</span><span>·</span>
+        <span>{course.modules.length} modules</span><span>·</span>
+        <span>{course.provider === 'openai' ? 'Codex / GPT' : 'Claude'}</span>
       </div>
+      <h1 class="mt-3 font-display text-[3rem] leading-[1.05] sm:text-[3.4rem]">{course.title}</h1>
+      <p class="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">{course.description}</p>
     </header>
 
     <div class="mt-8"><ProgressTracker {course} /></div>
 
-    <div class="mt-4 flex flex-wrap gap-2">
+    <div class="mt-3 flex flex-wrap gap-1">
       {#if pending > 0}
-        <button class="btn btn-sm" onclick={generateAll}><Wand2 size={14} /> Write all {pending} remaining lessons</button>
+        <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={generateAll}><MagicWand size={15} /> Write all {pending} remaining</button>
       {/if}
-      <button class="btn btn-sm" onclick={() => (extendOpen = !extendOpen)}><Plus size={14} /> Extend course</button>
-      <button class="btn btn-sm" onclick={tutor}><MessageSquare size={14} /> Ask tutor</button>
-      <button class="btn btn-ghost btn-sm ml-auto text-[var(--muted)]" onclick={remove}><Trash2 size={14} /> Delete</button>
+      <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={() => (extendOpen = !extendOpen)}><Plus size={15} /> Extend</button>
+      <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={() => (app.tutor.open = true)}><ChatCircle size={15} /> Ask tutor</button>
+      <button class="btn btn-ghost btn-sm ml-auto text-[var(--faint)]" onclick={remove}><Trash size={15} /> Delete</button>
     </div>
     {#if course.status === 'generating'}
-      <div class="mt-3 flex items-center gap-2 text-sm text-[var(--accent)]"><LoaderCircle size={14} class="spin" /> Adding modules…</div>
+      <div class="mt-3 flex items-center gap-2 text-sm text-[var(--muted)]"><CircleNotch size={14} class="spin" /> Adding modules…</div>
     {/if}
     {#if course.error}<div class="mt-3 text-sm text-[var(--warn)]">{course.error}</div>{/if}
-
     {#if extendOpen}
-      <div class="glass mt-3 flex flex-col gap-2 p-3 sm:flex-row">
-        <input class="input" placeholder="What should come next? e.g. 'add 3 modules on advanced topics and a capstone project'" bind:value={extendPrompt} />
-        <button class="btn btn-primary" disabled={!extendPrompt.trim()} onclick={extend}><Wand2 size={15} /> Extend</button>
+      <div class="page-in mt-3 flex flex-col gap-2 sm:flex-row">
+        <input class="input" placeholder="What should come next? e.g. 'three modules on advanced topics and a capstone'" bind:value={extendPrompt} />
+        <button class="btn btn-primary" disabled={!extendPrompt.trim()} onclick={extend}><MagicWand size={15} /> Extend</button>
       </div>
     {/if}
 
-    <div class="mt-10 space-y-8">
+    <!-- Syllabus timeline -->
+    <ol class="relative mt-12">
       {#each course.modules as m, mi}
+        {@const done = modDone(m)}
         {@const doneCount = m.lessons.filter((l) => l.progress === 'completed').length}
-        <section class="">
-          <div class="mb-3 flex items-baseline gap-3">
-            <span class="font-display text-sm font-semibold text-[var(--accent)]">MODULE {String(mi + 1).padStart(2, '0')}</span>
-            <h2 class="font-display text-xl font-semibold">{m.title}</h2>
-            <span class="ml-auto text-xs tabular-nums text-[var(--faint)]">{doneCount}/{m.lessons.length}</span>
+        <li class="relative pb-10 pl-12 last:pb-0">
+          {#if mi < course.modules.length - 1}
+            <span class="absolute left-[15px] top-9 bottom-0 w-px {done ? 'bg-[var(--brand)]/50' : 'bg-[var(--border-strong)]'}"></span>
+          {/if}
+          <span
+            class="absolute left-0 top-0 grid h-8 w-8 place-items-center rounded-full border text-xs font-medium tabular-nums
+            {done ? 'border-transparent bg-[var(--brand)] text-[#0d0d0d]' : modStarted(m) ? 'border-[var(--brand)] text-[var(--brand)]' : 'border-[var(--border-strong)] text-[var(--faint)]'}"
+          >
+            {#if done}<Check size={15} weight="bold" />{:else}{mi + 1}{/if}
+          </span>
+
+          <div class="flex items-baseline gap-3 pt-0.5">
+            <h2 class="font-display text-[1.75rem] leading-tight">{m.title}</h2>
+            <span class="ml-auto shrink-0 text-xs tabular-nums text-[var(--faint)]">{doneCount}/{m.lessons.length}</span>
           </div>
-          {#if m.summary}<p class="-mt-1 mb-3 text-sm text-[var(--muted)]">{m.summary}</p>{/if}
-          <div class="glass divide-y divide-[var(--border)] overflow-hidden">
-            {#each m.lessons as l}
+          {#if m.summary}<p class="mt-1 text-sm text-[var(--muted)]">{m.summary}</p>{/if}
+
+          <div class="mt-4 overflow-hidden rounded-xl border border-[var(--border)]">
+            {#each m.lessons as l, li}
               {@const k = KIND[l.kind] ?? KIND.lesson}
-              <a href="/lessons/{l.id}" use:link class="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-white/[0.035] sm:px-5">
-                <span class="shrink-0">
-                  {#if l.progress === 'completed'}<CircleCheck size={20} class="text-emerald-400" />
-                  {:else if l.progress === 'in_progress'}<CircleDashed size={20} class="text-[var(--accent)]" />
-                  {:else}<Circle size={20} class="text-white/20" />{/if}
+              {@const isNext = l.id === nextId}
+              <a
+                href="/lessons/{l.id}"
+                use:link
+                class="group flex items-center gap-3.5 px-4 py-3 transition-colors hover:bg-white/[0.04] {li ? 'border-t border-[var(--border)]' : ''} {isNext ? 'bg-white/[0.03]' : ''}"
+              >
+                <span
+                  class="grid h-5 w-5 shrink-0 place-items-center rounded-full border
+                  {l.progress === 'completed' ? 'border-transparent bg-[var(--brand)] text-[#0d0d0d]' : l.progress ? 'border-[var(--brand)]' : 'border-[var(--border-strong)]'}"
+                >
+                  {#if l.progress === 'completed'}<Check size={11} weight="bold" />{:else if l.progress}<span class="h-1.5 w-1.5 rounded-full bg-[var(--brand)]"></span>{/if}
                 </span>
-                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.04]" style="color:{k.color}"><k.icon size={17} /></span>
+                <k.icon size={17} class="shrink-0 text-[var(--faint)]" />
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate font-medium group-hover:text-white">{l.title}</span>
-                  <span class="block truncate text-xs text-[var(--faint)]">{l.summary}</span>
+                  <span class="block truncate text-[15px] {l.progress === 'completed' ? 'text-[var(--muted)]' : ''}">{l.title}</span>
+                  <span class="mt-0.5 block truncate text-xs text-[var(--faint)]">{l.summary}</span>
                 </span>
                 <span class="hidden shrink-0 items-center gap-3 text-xs text-[var(--faint)] sm:flex">
-                  {#if l.genStatus === 'generating'}<span class="flex items-center gap-1 text-[var(--accent)]"><LoaderCircle size={12} class="spin" /> writing</span>
+                  {#if l.genStatus === 'generating'}<span class="flex items-center gap-1"><CircleNotch size={12} class="spin" /> writing</span>
                   {:else if l.genStatus === 'error'}<span class="text-[var(--bad)]">failed</span>{/if}
-                  {#if l.bestScore != null}<span class="chip {l.bestScore >= 70 ? 'text-emerald-300' : 'text-amber-300'}">{Math.round(l.bestScore)}%</span>{/if}
-                  <span class="chip" style="color:{k.color}">{k.label}</span>
-                  <span class="flex w-12 items-center justify-end gap-1"><Clock size={11} /> {l.minutes}m</span>
+                  {#if l.bestScore != null}<span class="tabular-nums {l.bestScore >= 70 ? 'text-[var(--brand)]' : 'text-[var(--warn)]'}">{Math.round(l.bestScore)}%</span>{/if}
+                  <span class="w-12">{k.label}</span>
+                  <span class="flex w-11 items-center justify-end gap-1 tabular-nums"><Clock size={12} /> {l.minutes}m</span>
                 </span>
+                {#if isNext}
+                  <span class="flex items-center gap-1 rounded-full bg-[var(--text)] px-2.5 py-1 text-xs font-medium text-[#0d0d0d]">Up next <ArrowRight size={12} weight="bold" /></span>
+                {/if}
               </a>
             {/each}
           </div>
-        </section>
+        </li>
       {/each}
-    </div>
+    </ol>
   </div>
 {/if}

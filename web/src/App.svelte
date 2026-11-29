@@ -1,11 +1,12 @@
 <script>
   import { onMount } from 'svelte';
-  import { Menu, CircleCheck, CircleAlert, Info } from '@lucide/svelte';
+  import { CheckCircle, Info, List, WarningCircle } from 'phosphor-svelte';
   import { api, refreshCourses } from './lib/api.js';
   import { app } from './lib/state.svelte.js';
   import { route } from './lib/router.svelte.js';
   import Sidebar from './components/Sidebar.svelte';
   import TutorDrawer from './components/TutorDrawer.svelte';
+  import CommandPalette from './components/CommandPalette.svelte';
   import Login from './pages/Login.svelte';
   import Dashboard from './pages/Dashboard.svelte';
   import NewCourse from './pages/NewCourse.svelte';
@@ -16,6 +17,7 @@
   import Settings from './pages/Settings.svelte';
 
   let lessonCourseId = $state(null);
+  let palette = $state();
 
   onMount(async () => {
     try {
@@ -54,10 +56,12 @@
 {:else if !app.authed}
   <Login />
 {:else}
-  <Sidebar {activeCourseId} />
-  <main class="h-[100dvh] overflow-y-auto lg:pl-[280px]">
-    <button class="btn btn-sm fixed left-3 top-3 z-20 lg:hidden" onclick={() => (app.sidebarOpen = true)} aria-label="Open menu"><Menu size={18} /></button>
-    <div class={fullBleed ? '' : 'pt-10 lg:pt-0'}>
+  <Sidebar {activeCourseId} onsearch={() => palette?.toggle()} />
+  <CommandPalette bind:this={palette} />
+  <main class="h-[100dvh] overflow-y-auto lg:pl-[264px]">
+    <button class="btn btn-sm fixed left-3 top-3 z-20 lg:hidden" onclick={() => (app.sidebarOpen = true)} aria-label="Open menu"><List size={18} /></button>
+    {#key route.name === 'chat' ? 'chat' : route.name + (route.params.id ?? '')}
+    <div class="page-in {fullBleed ? '' : 'pt-10 lg:pt-0'}">
       {#if route.name === 'dashboard'}
         <Dashboard />
       {:else if route.name === 'new'}
@@ -76,6 +80,7 @@
         <Settings />
       {/if}
     </div>
+    {/key}
   </main>
   {#if route.name !== 'chat'}
     <TutorDrawer courseId={activeCourseId} lessonId={tutorLessonId} />
@@ -85,8 +90,8 @@
 <div class="pointer-events-none fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-2">
   {#each app.toasts as t (t.id)}
     <div class="pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--elevated)] px-4 py-3 text-sm shadow-lg">
-      {#if t.kind === 'success'}<CircleCheck size={17} class="mt-0.5 shrink-0 text-emerald-400" />
-      {:else if t.kind === 'error'}<CircleAlert size={17} class="mt-0.5 shrink-0 text-rose-400" />
+      {#if t.kind === 'success'}<CheckCircle size={17} class="mt-0.5 shrink-0 text-emerald-400" />
+      {:else if t.kind === 'error'}<WarningCircle size={17} class="mt-0.5 shrink-0 text-rose-400" />
       {:else}<Info size={17} class="mt-0.5 shrink-0 text-[var(--accent)]" />{/if}
       <span class="break-words">{t.message}</span>
     </div>

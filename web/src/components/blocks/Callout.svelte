@@ -1,12 +1,12 @@
 <script>
-  import { Lightbulb, TriangleAlert, KeyRound, FlaskConical } from '@lucide/svelte';
+  import { Flask, Key, Lightbulb, Warning } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   let { block } = $props();
   const styles = {
     tip: { icon: Lightbulb, color: '#fcd34d', label: 'Tip' },
-    warning: { icon: TriangleAlert, color: '#fb7185', label: 'Watch out' },
-    key: { icon: KeyRound, color: 'var(--accent)', label: 'Key idea' },
-    example: { icon: FlaskConical, color: '#5eead4', label: 'Example' },
+    warning: { icon: Warning, color: '#fb7185', label: 'Watch out' },
+    key: { icon: Key, color: 'var(--accent)', label: 'Key idea' },
+    example: { icon: Flask, color: '#5eead4', label: 'Example' },
   };
   const s = $derived(styles[block.variant] ?? styles.key);
 </script>

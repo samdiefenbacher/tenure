@@ -1,5 +1,5 @@
 <script>
-  import { Sparkles, LoaderCircle, Eye } from '@lucide/svelte';
+  import { CircleNotch, Eye, Sparkle } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   import QuestionShell from './QuestionShell.svelte';
   import { api } from '../../lib/api.js';
@@ -45,9 +45,9 @@
 
   {#snippet actions()}
     {#if busy}
-      <span class="flex items-center gap-2 text-sm text-[var(--accent)]"><LoaderCircle size={15} class="spin" /> Grading…</span>
+      <span class="flex items-center gap-2 text-sm text-[var(--accent)]"><CircleNotch size={15} class="spin" /> Grading…</span>
     {:else if !assessment}
-      <button class="btn btn-primary btn-sm" disabled={!value.trim()} onclick={grade}><Sparkles size={14} /> Grade with AI</button>
+      <button class="btn btn-primary btn-sm" disabled={!value.trim()} onclick={grade}><Sparkle size={14} /> Grade with AI</button>
       {#if block.reference}<button class="btn btn-ghost btn-sm" onclick={() => (showRef = !showRef)}><Eye size={14} /> Model answer</button>{/if}
     {/if}
   {/snippet}

@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { Plus, Trash2, MessageSquare } from '@lucide/svelte';
+  import { ChatCircle, Plus, Trash } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app } from '../lib/state.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
@@ -49,9 +49,9 @@
           onclick={() => navigate(`/chat/${t.id}`)}
           onkeydown={(e) => e.key === 'Enter' && navigate(`/chat/${t.id}`)}
         >
-          <MessageSquare size={14} class="shrink-0 opacity-60" />
+          <ChatCircle size={14} class="shrink-0 opacity-60" />
           <span class="flex-1 truncate">{t.title}</span>
-          <button class="opacity-0 transition-opacity group-hover:opacity-100" onclick={(e) => remove(t, e)} aria-label="Delete chat"><Trash2 size={13} /></button>
+          <button class="opacity-0 transition-opacity group-hover:opacity-100" onclick={(e) => remove(t, e)} aria-label="Delete chat"><Trash size={13} /></button>
         </div>
       {/each}
     </div>

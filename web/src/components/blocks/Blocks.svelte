@@ -1,6 +1,6 @@
 <script>
   // Renders a lesson's block list. In assessment mode (quiz/exam) questions are graded together on submit.
-  import { Send, LoaderCircle, Trophy, RotateCcw } from '@lucide/svelte';
+  import { ArrowCounterClockwise, CircleNotch, PaperPlaneRight, Trophy } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   import Callout from './Callout.svelte';
   import Flashcards from './Flashcards.svelte';
@@ -91,16 +91,16 @@
       {#if final}
         <Ring value={final.pct} size={64} stroke={6} />
         <div class="flex-1">
-          <div class="flex items-center gap-2 font-display text-lg font-semibold">
+          <div class="flex items-center gap-2 text-lg font-medium">
             {#if final.pct >= 70}<Trophy size={18} class="text-amber-300" /> Passed{:else}Keep going — 70% to pass{/if}
           </div>
           <div class="text-sm text-[var(--muted)]">{+final.score.toFixed(2)} / {final.max} points · scroll up for feedback on every question</div>
         </div>
-        <button class="btn" onclick={retake}><RotateCcw size={15} /> Retake</button>
+        <button class="btn" onclick={retake}><ArrowCounterClockwise size={15} /> Retake</button>
       {:else}
         <div class="flex-1 text-sm text-[var(--muted)]">{Object.keys(questionIdx).length} questions · {totalPoints} points · 70% to pass</div>
         <button class="btn btn-primary" onclick={submit} disabled={submitting}>
-          {#if submitting}<LoaderCircle size={16} class="spin" /> Grading…{:else}<Send size={16} /> Submit for grading{/if}
+          {#if submitting}<CircleNotch size={16} class="spin" /> Grading…{:else}<PaperPlaneRight size={16} /> Submit for grading{/if}
         </button>
       {/if}
     </div>

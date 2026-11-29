@@ -1,6 +1,6 @@
 <script>
   // Slide-over tutor that knows the current course/lesson. Threads are remembered per lesson/course.
-  import { X, Maximize2 } from '@lucide/svelte';
+  import { ArrowsOut, X } from 'phosphor-svelte';
   import ChatPanel from './ChatPanel.svelte';
   import { app } from '../lib/state.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
@@ -39,10 +39,10 @@
 >
   <header class="flex items-center gap-2 border-b border-[var(--border)] px-4 py-3">
     <div class="h-2 w-2 rounded-full bg-emerald-400"></div>
-    <div class="font-display font-semibold">Tutor</div>
+    <div class="font-medium">Tutor</div>
     <span class="text-xs text-[var(--faint)]">{lessonId ? 'knows this lesson' : courseId ? 'knows this course' : 'general'}</span>
     {#if threadId}
-      <button class="btn btn-ghost btn-sm ml-auto" title="Open full screen" onclick={() => ((app.tutor.open = false), navigate(`/chat/${threadId}`))}><Maximize2 size={15} /></button>
+      <button class="btn btn-ghost btn-sm ml-auto" title="Open full screen" onclick={() => ((app.tutor.open = false), navigate(`/chat/${threadId}`))}><ArrowsOut size={15} /></button>
     {/if}
     <button class="btn btn-ghost btn-sm {threadId ? '' : 'ml-auto'}" onclick={() => (app.tutor.open = false)} aria-label="Close"><X size={16} /></button>
   </header>

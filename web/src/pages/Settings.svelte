@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { KeyRound, Save, CircleCheck, Cpu, Code2 } from '@lucide/svelte';
+  import { CheckCircle, Code, Cpu, FloppyDisk, Key } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
 
@@ -44,12 +44,12 @@
 </script>
 
 <div class="mx-auto max-w-3xl px-4 py-10 sm:px-8">
-  <h1 class="font-display text-3xl font-semibold">Settings</h1>
+  <h1 class="font-display text-[2.6rem] leading-tight">Settings</h1>
   <p class="mt-2 text-[var(--muted)]">Connect your AI providers. Keys saved here are stored in your database and override Railway environment variables.</p>
 
   {#if s}
     <section class="glass mt-8 p-6">
-      <div class="flex items-center gap-2"><KeyRound size={17} class="text-[var(--accent)]" /><h2 class="font-display text-lg font-semibold">API keys</h2></div>
+      <div class="flex items-center gap-2"><Key size={17} class="text-[var(--accent)]" /><h2 class="font-display text-2xl">API keys</h2></div>
 
       {#each [
         { label: 'Anthropic (Claude)', key: 'anthropic_api_key', masked: s.anthropicKey, env: s.anthropicKeyEnv, href: 'https://console.anthropic.com/settings/keys', ph: 'sk-ant-…' },
@@ -58,7 +58,7 @@
         <div class="mt-6">
           <div class="mb-2 flex items-center gap-2 text-sm font-semibold">
             {k.label}
-            {#if k.masked}<span class="chip text-emerald-300"><CircleCheck size={11} /> {k.masked}</span>{/if}
+            {#if k.masked}<span class="chip text-emerald-300"><CheckCircle size={11} /> {k.masked}</span>{/if}
             {#if k.env}<span class="chip">env var set</span>{/if}
             <a class="ml-auto text-xs font-normal text-[var(--accent)]" href={k.href} target="_blank" rel="noreferrer">Get a key ↗</a>
           </div>
@@ -75,7 +75,7 @@
     </section>
 
     <section class="glass mt-4 p-6">
-      <div class="flex items-center gap-2"><Cpu size={17} class="text-[var(--accent)]" /><h2 class="font-display text-lg font-semibold">Models</h2></div>
+      <div class="flex items-center gap-2"><Cpu size={17} class="text-[var(--accent)]" /><h2 class="font-display text-2xl">Models</h2></div>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block"><span class="mb-1.5 block text-sm text-[var(--muted)]">Claude model</span><input class="input font-mono text-sm" bind:value={claudeModel} /></label>
         <label class="block"><span class="mb-1.5 block text-sm text-[var(--muted)]">OpenAI model</span><input class="input font-mono text-sm" bind:value={openaiModel} /></label>
@@ -83,10 +83,10 @@
       <p class="mt-3 text-xs text-[var(--faint)]">Defaults: claude-opus-5-5 and gpt-5. Use any model id your key can access (e.g. a Codex model).</p>
     </section>
 
-    <div class="mt-4 flex justify-end"><button class="btn btn-primary px-6" onclick={save} disabled={saving}><Save size={15} /> Save</button></div>
+    <div class="mt-4 flex justify-end"><button class="btn btn-primary px-6" onclick={save} disabled={saving}><FloppyDisk size={15} /> Save</button></div>
 
     <section class="glass mt-8 p-6">
-      <div class="flex items-center gap-2"><Code2 size={17} class="text-[var(--accent)]" /><h2 class="font-display text-lg font-semibold">Code runner</h2></div>
+      <div class="flex items-center gap-2"><Code size={17} class="text-[var(--accent)]" /><h2 class="font-display text-2xl">Code runner</h2></div>
       <div class="mt-4 flex flex-wrap gap-2">
         {#each Object.entries(app.meta.languages ?? {}) as [l, ok]}
           <span class="chip {ok ? 'text-emerald-300' : 'text-[var(--faint)] line-through'}">{LABELS[l] ?? l}</span>

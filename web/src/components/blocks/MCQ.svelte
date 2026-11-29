@@ -1,5 +1,5 @@
 <script>
-  import { Check, X } from '@lucide/svelte';
+  import { Check, X } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   import QuestionShell from './QuestionShell.svelte';
 
