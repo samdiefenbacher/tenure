@@ -55,7 +55,13 @@ func (a *Auth) Clear(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true})
 }
 
+// Locked means production with no password configured: refuse everything rather than run open.
+func (a *Auth) Locked() bool { return !a.Enabled() && a.secure }
+
 func (a *Auth) Valid(r *http.Request) bool {
+	if a.Locked() {
+		return false
+	}
 	if !a.Enabled() {
 		return true
 	}

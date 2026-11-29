@@ -161,12 +161,16 @@ func (s *Server) serveSPA(w http.ResponseWriter, r *http.Request) {
 // ---------- session ----------
 
 func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]bool{"authenticated": s.auth.Valid(r), "authEnabled": s.auth.Enabled()})
+	writeJSON(w, 200, map[string]bool{"authenticated": s.auth.Valid(r), "authEnabled": s.auth.Enabled(), "locked": s.auth.Locked()})
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Password string }
 	if !readJSON(w, r, &body) {
+		return
+	}
+	if s.auth.Locked() {
+		writeErr(w, 503, "APP_PASSWORD is not set on the server — add it in Railway variables")
 		return
 	}
 	if !s.auth.Enabled() || s.auth.CheckPassword(body.Password) {
