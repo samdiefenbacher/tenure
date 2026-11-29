@@ -66,6 +66,8 @@ Lessons aren't written in isolation:
   - where you are, and how far you've read.
 
   Drag it to jump around, use the section index next to it, or press `[` / `]` to move between sections.
+- **Bookmarks.** Press `B`, or the bookmark button in the index, to bookmark your spot. Bookmarks show as markers on the scrollbar and in a list, and you can jump to or remove them.
+- **Reset reading progress.** If you scrolled further than you actually read, the reset button next to "% read" pulls the furthest-read mark back to where you are. Scroll to the top first to reset it to zero.
 - **Picks up where you left off.** Your reading position is saved as you go, so reopening a lesson takes you back to the same spot.
 - **Progress tracking:**
   - a progress bar at the top of every course;

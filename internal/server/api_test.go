@@ -174,6 +174,29 @@ func TestAPI(t *testing.T) {
 		t.Fatalf("position: readPct=%v resume=%v", l["readPct"], l["resume"])
 	}
 
+	// Resetting pulls the furthest-read mark back down.
+	c.do("POST", "/api/lessons/"+itoa(lessonID)+"/position", map[string]any{"block": 0, "offset": 0, "pct": 5, "read": 25, "reset": true})
+	if _, l = c.do("GET", "/api/lessons/"+itoa(lessonID), nil); l["readPct"] != 25.0 {
+		t.Fatalf("reset readPct: %v", l["readPct"])
+	}
+
+	// Bookmarks come back in reading order and can be deleted.
+	c.do("POST", "/api/lessons/"+itoa(lessonID)+"/bookmarks", map[string]any{"block": 1, "offset": 0.4, "label": "Later"})
+	_, bm := c.do("POST", "/api/lessons/"+itoa(lessonID)+"/bookmarks", map[string]any{"block": 0, "offset": 2.5, "label": "Earlier"})
+	if bm["offset"] != 1.0 {
+		t.Fatalf("bookmark offset not clamped: %v", bm)
+	}
+	_, bl := c.do("GET", "/api/lessons/"+itoa(lessonID)+"/bookmarks", nil)
+	if s := mustJSON(bl["list"]); strings.Index(s, "Earlier") > strings.Index(s, "Later") || strings.Index(s, "Earlier") < 0 {
+		t.Fatalf("bookmarks order: %s", s)
+	}
+	if code, _ := c.do("DELETE", "/api/bookmarks/"+itoa(int64(bm["id"].(float64))), nil); code != 200 {
+		t.Fatalf("delete bookmark: %d", code)
+	}
+	if _, bl = c.do("GET", "/api/lessons/"+itoa(lessonID)+"/bookmarks", nil); strings.Contains(mustJSON(bl["list"]), "Earlier") {
+		t.Fatal("bookmark not deleted")
+	}
+
 	// Grades: first attempt counts, retakes don't; final once every assessment is taken.
 	c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 8, "maxScore": 10})
 	c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 10, "maxScore": 10})

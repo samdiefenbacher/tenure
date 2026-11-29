@@ -336,13 +336,15 @@ func (s *Store) GetLesson(ctx context.Context, id int64) (*Lesson, error) {
 	return &l, err
 }
 
-// SaveReadingPosition records where Sam is in a lesson. read_pct only ever grows; resume is the latest spot.
+// SaveReadingPosition records where Sam is in a lesson. read_pct only ever grows unless reset is true
+// (Sam scrolled past what he actually read and pulled the marker back); resume is the latest spot.
 // It never downgrades a completed lesson.
-func (s *Store) SaveReadingPosition(ctx context.Context, lessonID int64, pct float64, resume json.RawMessage) error {
+func (s *Store) SaveReadingPosition(ctx context.Context, lessonID int64, pct float64, resume json.RawMessage, reset bool) error {
 	pct = max(0, min(100, pct))
 	_, err := s.db.Exec(ctx, `INSERT INTO lesson_progress(lesson_id, status, read_pct, resume) VALUES ($1,'in_progress',$2,$3)
-		ON CONFLICT (lesson_id) DO UPDATE SET read_pct = GREATEST(lesson_progress.read_pct, $2), resume = $3, updated_at = now()`,
-		lessonID, pct, []byte(resume))
+		ON CONFLICT (lesson_id) DO UPDATE SET
+			read_pct = CASE WHEN $4 THEN $2 ELSE GREATEST(lesson_progress.read_pct, $2) END, resume = $3, updated_at = now()`,
+		lessonID, pct, []byte(resume), reset)
 	return err
 }
 

@@ -11,6 +11,40 @@ import (
 
 const maxNote = 50_000
 
+func (s *Server) handleLessonBookmarks(w http.ResponseWriter, r *http.Request) {
+	bs, err := s.store.LessonBookmarks(r.Context(), idParam(r))
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, bs)
+}
+
+func (s *Server) handleCreateBookmark(w http.ResponseWriter, r *http.Request) {
+	var b store.Bookmark
+	if !readJSON(w, r, &b) {
+		return
+	}
+	b.LessonID = idParam(r)
+	b.Block, b.Offset = max(0, b.Block), max(0, min(1, b.Offset))
+	if len(b.Label) > 200 {
+		b.Label = b.Label[:200]
+	}
+	if err := s.store.CreateBookmark(r.Context(), &b); err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, b)
+}
+
+func (s *Server) handleDeleteBookmark(w http.ResponseWriter, r *http.Request) {
+	if err := s.store.DeleteBookmark(r.Context(), idParam(r)); err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, ok)
+}
+
 func (s *Server) handleLessonNotes(w http.ResponseWriter, r *http.Request) {
 	ns, err := s.store.LessonNotes(r.Context(), idParam(r))
 	if err != nil {
