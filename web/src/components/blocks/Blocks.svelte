@@ -59,7 +59,7 @@
 {#key attemptKey}
   <div class="space-y-6">
     {#each blocks as b, i}
-      <div class="">
+      <div data-block={i} data-type={b.type}>
         {#if b.type === 'markdown'}
           <Markdown src={b.md} />
         {:else if b.type === 'callout'}
@@ -76,7 +76,7 @@
 {/key}
 
 {#if content?.keyTakeaways?.length}
-  <section class="glass mt-8 p-6">
+  <section class="glass mt-8 p-6" data-block={blocks.length} data-type="takeaways">
     <div class="label mb-3">Key takeaways</div>
     <ul class="space-y-2">
       {#each content.keyTakeaways as t}

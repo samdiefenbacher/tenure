@@ -103,6 +103,7 @@ func (s *Server) Routes() http.Handler {
 		r.Get("/api/lessons/{id}", s.handleGetLesson)
 		r.Post("/api/lessons/{id}/generate", s.handleGenerateLesson)
 		r.Post("/api/lessons/{id}/progress", s.handleProgress)
+		r.Post("/api/lessons/{id}/position", s.handlePosition)
 		r.Get("/api/lessons/{id}/attempts", s.handleListAttempts)
 		r.Post("/api/lessons/{id}/attempts", s.handleAttempt)
 		r.Post("/api/lessons/{id}/review", s.handleReviewLesson)

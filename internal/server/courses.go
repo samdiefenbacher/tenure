@@ -392,6 +392,25 @@ func findBlock(raw json.RawMessage, id string) map[string]any {
 
 // ---------- progress ----------
 
+// handlePosition saves the reading position. It's also hit by navigator.sendBeacon when the tab closes.
+func (s *Server) handlePosition(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Block  int     `json:"block"`
+		Offset float64 `json:"offset"`
+		Pct    float64 `json:"pct"`
+		Read   float64 `json:"read"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	resume, _ := json.Marshal(map[string]any{"block": max(0, body.Block), "offset": max(0, min(1, body.Offset)), "pct": max(0, min(100, body.Pct))})
+	if err := s.store.SaveReadingPosition(r.Context(), idParam(r), body.Read, resume); err != nil {
+		serverErr(w, err)
+		return
+	}
+	writeJSON(w, 200, ok)
+}
+
 func (s *Server) handleProgress(w http.ResponseWriter, r *http.Request) {
 	var body struct{ Status string }
 	if !readJSON(w, r, &body) {

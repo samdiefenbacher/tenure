@@ -81,9 +81,10 @@
             <span>Module {upNext.lesson.moduleNo}</span>
             <span class="flex items-center gap-1"><KindIcon size={14} /> {kindLabel}</span>
             <span class="flex items-center gap-1"><Clock size={14} /> {upNext.lesson.minutes} min</span>
+            {#if upNext.lesson.readPct > 0}<span class="text-[var(--brand)]">{Math.round(upNext.lesson.readPct)}% read</span>{/if}
           </div>
         </div>
-        <span class="btn btn-primary self-start px-5 sm:self-center">Resume <ArrowRight size={15} weight="bold" class="transition-transform group-hover:translate-x-0.5" /></span>
+        <span class="btn btn-primary self-start px-5 sm:self-center">{upNext.lesson.readPct > 0 ? 'Resume' : 'Start'} <ArrowRight size={15} weight="bold" class="transition-transform group-hover:translate-x-0.5" /></span>
       </div>
       <div class="h-1 bg-white/[0.05]"><div class="h-full bg-[var(--brand)] transition-all duration-700" style="width:{upNext.pct}%"></div></div>
     </a>

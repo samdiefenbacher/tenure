@@ -5,9 +5,7 @@
   const status = $derived(!result ? null : result.correct ? 'good' : result.score > 0 ? 'partial' : 'bad');
 </script>
 
-<section
-  class="glass relative p-5 sm:p-6"
->
+<section class="glass relative p-5 sm:p-6" data-qstatus={status ?? ''}>
   <header class="mb-3 flex items-center gap-2">
     <span class="chip chip-accent">Q{index + 1}</span>
     <span class="label">{kind}</span>

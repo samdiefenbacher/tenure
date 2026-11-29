@@ -401,3 +401,9 @@ kbd {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* The lesson rail replaces the native scrollbar on desktop. */
+@media (min-width: 1024px) {
+  main.lesson-rail-on { scrollbar-width: none; }
+  main.lesson-rail-on::-webkit-scrollbar { display: none; }
+}

@@ -178,9 +178,12 @@
               >
                 <span
                   class="grid h-5 w-5 shrink-0 place-items-center rounded-full border
-                  {l.progress === 'completed' ? 'border-transparent bg-[var(--brand)] text-[#0d0d0d]' : l.progress ? 'border-[var(--brand)]' : 'border-[var(--border-strong)]'}"
+                  {l.progress === 'completed' ? 'border-transparent bg-[var(--brand)] text-[#0d0d0d]' : l.progress && !l.readPct ? 'border-[var(--brand)]' : 'border-[var(--border-strong)]'}"
                 >
-                  {#if l.progress === 'completed'}<Check size={11} weight="bold" />{:else if l.progress}<span class="h-1.5 w-1.5 rounded-full bg-[var(--brand)]"></span>{/if}
+                  {#if l.progress === 'completed'}<Check size={11} weight="bold" />
+                  {:else if l.readPct > 0}
+                    <svg viewBox="0 0 20 20" class="h-5 w-5 -rotate-90" aria-label="{Math.round(l.readPct)}% read"><circle cx="10" cy="10" r="7" fill="none" stroke="var(--brand)" stroke-width="2.5" pathLength="100" stroke-dasharray="{l.readPct} 100" /></svg>
+                  {:else if l.progress}<span class="h-1.5 w-1.5 rounded-full bg-[var(--brand)]"></span>{/if}
                 </span>
                 <k.icon size={17} class="shrink-0 text-[var(--faint)]" />
                 <span class="min-w-0 flex-1">
@@ -190,6 +193,7 @@
                 <span class="hidden shrink-0 items-center gap-3 text-xs text-[var(--faint)] sm:flex">
                   {#if l.genStatus === 'generating'}<span class="flex items-center gap-1"><CircleNotch size={12} class="spin" /> writing</span>
                   {:else if l.genStatus === 'error'}<span class="text-[var(--bad)]">failed</span>{/if}
+                  {#if l.progress !== 'completed' && l.readPct > 0 && l.readPct < 100 && l.kind !== 'quiz' && l.kind !== 'exam'}<span class="tabular-nums">{Math.round(l.readPct)}% read</span>{/if}
                   {#if graded[l.id] != null}<span class="tabular-nums {graded[l.id] >= 70 ? 'text-[var(--brand)]' : 'text-[var(--warn)]'}" title="Graded (first attempt)">{Math.round(graded[l.id])}%</span>
                   {:else if l.bestScore != null}<span class="tabular-nums {l.bestScore >= 70 ? 'text-[var(--brand)]' : 'text-[var(--warn)]'}">{Math.round(l.bestScore)}%</span>{/if}
                   <span class="w-12">{k.label}</span>

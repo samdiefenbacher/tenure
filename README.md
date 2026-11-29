@@ -10,6 +10,8 @@ syllabus (lessons, labs, quizzes, a midterm and a final) and writes every lesson
 - **Tutor chat.** Streaming chat with Claude or GPT. Inside a lesson it already knows what you're studying. Any conversation can be turned into a course.
 - **Courses that build on themselves.** Each lesson records a *digest* of what it actually taught (concepts, notation, examples). Later lessons are written from those digests plus the full syllabus, so they reuse your notation and build on specific examples. Quizzes and exams first write any lessons they cover and then test what was actually taught. Your quiz and exam misses feed into later items, and a failed assessment can spawn a targeted **review lesson**. "Write all" goes strictly in order.
 - **Error log.** Every failed generation, chat or server error is written to Railway's logs and to an `error_log` table with the model's raw output attached. Browse it in **Settings → Error log**.
+- **Lesson navigator.** A minimap scrollbar on the right shows every section and question, where you are, and how far you've read; drag it to scrub, or press `[` / `]` to jump between sections. Your reading position is saved, and reopening a lesson picks up where you left off.
+- **Grades and GPA.** Courses are graded from quizzes (40%), the midterm (25%) and the final (35%) using first attempts, and finished courses roll up into a credit-weighted GPA on the Transcript page.
 - **Progress tracking.** Course progress ring, per-module bars, quiz averages, streaks and an activity heatmap.
 
 ## Stack

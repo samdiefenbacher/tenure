@@ -137,6 +137,8 @@ type Lesson struct {
 	GenError  string          `json:"genError"`
 	Progress  string          `json:"progress"` // "", in_progress, completed
 	BestScore *float64        `json:"bestScore"`
+	ReadPct   float64         `json:"readPct"`          // furthest point read, 0-100
+	Resume    json.RawMessage `json:"resume,omitempty"` // {block, offset, pct}: where to pick up again
 }
 
 // OutlineModule / OutlineLesson describe a course skeleton to insert.
@@ -211,7 +213,7 @@ func (s *Store) GetCourse(ctx context.Context, id int64) (*Course, error) {
 	}
 	mrows.Close()
 	lrows, err := s.db.Query(ctx, `SELECT l.id, l.module_id, l.course_id, l.position, l.title, l.kind, l.summary, l.minutes, l.gen_status, l.gen_error,
-		COALESCE(p.status,''), p.best_score
+		COALESCE(p.status,''), p.best_score, COALESCE(p.read_pct,0)
 		FROM lessons l LEFT JOIN lesson_progress p ON p.lesson_id=l.id WHERE l.course_id=$1 ORDER BY l.module_id, l.position`, id)
 	if err != nil {
 		return nil, err
@@ -219,7 +221,7 @@ func (s *Store) GetCourse(ctx context.Context, id int64) (*Course, error) {
 	defer lrows.Close()
 	for lrows.Next() {
 		var l Lesson
-		if err := lrows.Scan(&l.ID, &l.ModuleID, &l.CourseID, &l.Position, &l.Title, &l.Kind, &l.Summary, &l.Minutes, &l.GenStatus, &l.GenError, &l.Progress, &l.BestScore); err != nil {
+		if err := lrows.Scan(&l.ID, &l.ModuleID, &l.CourseID, &l.Position, &l.Title, &l.Kind, &l.Summary, &l.Minutes, &l.GenStatus, &l.GenError, &l.Progress, &l.BestScore, &l.ReadPct); err != nil {
 			return nil, err
 		}
 		if i, ok := idx[l.ModuleID]; ok {
@@ -317,18 +319,31 @@ func normalizeKind(k string) string {
 
 func (s *Store) GetLesson(ctx context.Context, id int64) (*Lesson, error) {
 	var l Lesson
-	var content []byte
+	var content, resume []byte
 	err := s.db.QueryRow(ctx, `SELECT l.id, l.module_id, l.course_id, l.position, l.title, l.kind, l.summary, l.minutes, l.content, l.gen_status, l.gen_error,
-		COALESCE(p.status,''), p.best_score
+		COALESCE(p.status,''), p.best_score, COALESCE(p.read_pct,0), p.resume
 		FROM lessons l LEFT JOIN lesson_progress p ON p.lesson_id=l.id WHERE l.id=$1`, id).
-		Scan(&l.ID, &l.ModuleID, &l.CourseID, &l.Position, &l.Title, &l.Kind, &l.Summary, &l.Minutes, &content, &l.GenStatus, &l.GenError, &l.Progress, &l.BestScore)
+		Scan(&l.ID, &l.ModuleID, &l.CourseID, &l.Position, &l.Title, &l.Kind, &l.Summary, &l.Minutes, &content, &l.GenStatus, &l.GenError, &l.Progress, &l.BestScore, &l.ReadPct, &resume)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if content != nil {
 		l.Content = content
 	}
+	if resume != nil {
+		l.Resume = resume
+	}
 	return &l, err
+}
+
+// SaveReadingPosition records where Sam is in a lesson. read_pct only ever grows; resume is the latest spot.
+// It never downgrades a completed lesson.
+func (s *Store) SaveReadingPosition(ctx context.Context, lessonID int64, pct float64, resume json.RawMessage) error {
+	pct = max(0, min(100, pct))
+	_, err := s.db.Exec(ctx, `INSERT INTO lesson_progress(lesson_id, status, read_pct, resume) VALUES ($1,'in_progress',$2,$3)
+		ON CONFLICT (lesson_id) DO UPDATE SET read_pct = GREATEST(lesson_progress.read_pct, $2), resume = $3, updated_at = now()`,
+		lessonID, pct, []byte(resume))
+	return err
 }
 
 // ClaimLessonGeneration flips a lesson to "generating" unless another request already did.

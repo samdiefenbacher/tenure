@@ -6,6 +6,7 @@
   import { link, navigate } from '../lib/router.svelte.js';
   import ProgressTracker from '../components/ProgressTracker.svelte';
   import Blocks from '../components/blocks/Blocks.svelte';
+  import LessonRail from '../components/LessonRail.svelte';
 
   let { id, oncourse } = $props();
   let lesson = $state(null);
@@ -15,6 +16,7 @@
   let timer;
   let phase = $state(0);
   let readPct = $state(0);
+  let lessonEl = $state();
 
   onMount(() => {
     const main = document.querySelector('main');
@@ -139,7 +141,7 @@
 
 <div class="fixed left-0 right-0 top-0 z-30 h-[2px] lg:left-[264px]"><div class="h-full bg-[var(--brand)] transition-[width] duration-150" style="width:{readPct}%"></div></div>
 
-<div class="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
+<div class="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8" bind:this={lessonEl}>
   {#if course}<div class="mb-6"><ProgressTracker {course} compact currentLessonId={+id} /></div>{/if}
 
   {#if error}
@@ -199,6 +201,7 @@
       {/if}
       <article class="mt-8">
         {#key lesson.id}
+          {#if lessonEl}<LessonRail root={lessonEl} lessonId={lesson.id} initialRead={lesson.readPct} resume={lesson.resume} completed={lesson.progress === 'completed'} />{/if}
           <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} onreview={review} />
         {/key}
       </article>
