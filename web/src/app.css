@@ -201,10 +201,10 @@ kbd {
   .prose {
     line-height: 1.75;
     color: #d6d6d6;
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
   .prose > * + * {
-    margin-top: 1em;
+    margin-top: 1.1em;
   }
   .prose h1,
   .prose h2,

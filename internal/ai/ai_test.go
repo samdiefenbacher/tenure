@@ -2,6 +2,7 @@ package ai
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -18,5 +19,18 @@ func TestExtractJSON(t *testing.T) {
 		if err := json.Unmarshal([]byte(ExtractJSON(in)), &v); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// Lessons get the lesson-plan structure, the prose style guide and a length target scaled to their minutes.
+func TestLessonPromptStructure(t *testing.T) {
+	p := LessonPrompt(LessonInput{CourseTitle: "C", Kind: "lesson", Title: "T", Minutes: 25})
+	for _, want := range []string{"## What you'll learn", "Common misconceptions", "## Summary", "about 2500 words", "full paragraphs of 3-6 sentences"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("lesson prompt missing %q", want)
+		}
+	}
+	if q := LessonPrompt(LessonInput{Kind: "quiz", Minutes: 20}); strings.Contains(q, "What you'll learn") {
+		t.Error("quiz prompt should not use the lesson structure")
 	}
 }

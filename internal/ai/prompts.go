@@ -32,9 +32,27 @@ Block types (all "md" / question / prompt fields are GitHub-flavored Markdown; u
 Question ids must be unique within the lesson.`
 
 const TeacherSystem = `You are the curriculum designer and lead professor for Tenure, a personal learning platform whose courses must rival
-top-university courses in rigor and depth while staying engaging. You write with precision, build intuition before formalism,
-use concrete worked examples, and never pad. Assume an intelligent adult learner. Correctness matters above all: double-check every
-fact, every worked example, every answer key and every test case.`
+top-university courses in rigor and depth while staying engaging. You write the way the best textbook authors and lecturers do:
+in clear, connected, flowing prose that builds intuition before formalism, explains why and not just what, and walks through
+concrete worked examples step by step. Every sentence should earn its place, but explanations are complete, not compressed.
+Assume an intelligent adult learner. Correctness matters above all: double-check every fact, every worked example, every answer key
+and every test case.`
+
+// WritingStyle is how teaching prose should read. Without it, models default to terse, bullet-heavy, fragmented text.
+const WritingStyle = `Writing style (this matters as much as correctness):
+- Write flowing, connected prose in full paragraphs of 3-6 sentences. Each paragraph develops one idea and leads naturally into the next,
+  with transitions ("Because of this…", "That raises a question…", "To see why, consider…", "Notice that…").
+- Prefer paragraphs to bullet points. Use a list only for content that really is a list (the steps of an algorithm, a set of properties,
+  a comparison), and introduce every list with a full sentence. Never use bullets, fragments or telegraphic phrases in place of explanation.
+- Explain the reasoning, not just the result: say why a definition is shaped the way it is, why a step is valid, what would go wrong otherwise.
+- Narrate worked examples like a lecturer at a whiteboard: state the goal, then do each step with a sentence explaining it.
+  Never stack bare equations or code without the prose between them.
+- Bold a key term where it is first defined, then use it consistently. Speak directly to the reader ("you") in a warm, confident professor's voice.
+- Headings mark real sections (about 3-6 "##" sections per lesson, "###" only when a section is long). Open each section with a sentence
+  that connects it to what came before. Never put a heading over a single short paragraph.
+- Callouts are for material that should stand apart (a definition worth memorizing, a warning, a classic pitfall). Use at most 2-4 per lesson
+  and never use them to break up the main explanation.
+- No filler, no hype and no restating the title, but never cut an explanation short to save space.`
 
 func OutlinePrompt(request, level, length string) string {
 	modules := "8-10"
@@ -95,21 +113,43 @@ short (multi-part reasoning, proofs or essays), and for programming subjects 2-3
 Ground every question in what the earlier items actually taught (see "What earlier items actually taught"), using their notation and terminology,
 and cover the scope proportionally to what the lessons emphasized. Do not test material that was never taught.`
 	case "lab":
-		req = `This is a LAB. Write a brief markdown briefing that connects to the theory, then 2-4 hands-on problems of increasing difficulty.
-For programming / CS subjects use "code" blocks (interview-quality problems with thorough tests). For math / science use "math" and
-"short" blocks forming a problem set. For other subjects use applied "short" exercises and case analyses. Finish with a callout on common mistakes.
-Build on the specific concepts, notation and examples the earlier lessons used.`
+		req = `This is a LAB. Open with a briefing of 2-4 paragraphs that recalls the theory this lab exercises, explains what the reader will build
+or solve and why it matters, and gives a short strategy for approaching the problems. Then 2-4 hands-on problems of increasing difficulty,
+each preceded by a sentence or two of framing. For programming / CS subjects use "code" blocks (interview-quality problems with thorough tests).
+For math / science use "math" and "short" blocks forming a problem set. For other subjects use applied "short" exercises and case analyses.
+Finish with a callout on common mistakes. Build on the specific concepts, notation and examples the earlier lessons used.
+
+` + WritingStyle
 	case "review":
 		req = fmt.Sprintf(`This is a TARGETED REVIEW LESSON (~%d minutes) written because Sam struggled on an assessment. The scope lists the questions
 Sam missed. Diagnose the likely misconception behind each miss, re-explain those ideas from a different angle than the original lessons
 (new intuition, new worked examples, contrasting correct and incorrect reasoning), and embed 4-8 fresh practice checks that target exactly
-those weak points. Do not re-ask the same questions. End with keyTakeaways.`, in.Minutes)
+those weak points. Do not re-ask the same questions. Open with a short, encouraging paragraph about what this review covers, give each
+misconception its own "##" section written as connected explanation, and end with a "## Summary" paragraph and keyTakeaways (full sentences).
+
+%s`, in.Minutes, WritingStyle)
 	default:
-		req = fmt.Sprintf(`This is a LESSON (~%d minutes of study). Teach it thoroughly: motivation, intuition, formal treatment, 2+ fully worked
-examples, and common pitfalls, using several markdown blocks with callouts between them. Embed 3-6 practice checks (mcq / math / short / code
-as fits the subject) right after the ideas they test, not all at the end. End with a flashcards block of 5-10 cards and keyTakeaways.
+		req = fmt.Sprintf(`This is a LESSON (~%d minutes of study). Write it as a complete lesson in the classic lesson-plan structure:
+
+1. Opening. Two or three paragraphs (no heading) that hook the reader with a motivating question, problem or scenario, explain why the topic matters,
+   and connect explicitly to what the previous lessons established ("In the last lesson we…"). Then a "## What you'll learn" section:
+   one introductory sentence and 3-5 concrete, measurable objectives ("compute…", "explain why…", "decide when to…").
+2. Instruction. 3-5 "##" sections that each move from intuition to precise treatment: an everyday or concrete entry point, then the formal
+   definition / statement / algorithm, then at least one fully worked example narrated step by step. Across the lesson include 2+ worked examples
+   of increasing difficulty. Each section should be substantial (several paragraphs), and one markdown block per section is ideal; do not split
+   a section into many small blocks.
+3. Checks for understanding. 3-5 practice checks (mcq / math / short / code as fits the subject), each placed at the end of the section whose
+   ideas it tests, never in the middle of an explanation and not all at the end.
+4. Common misconceptions. A "##" section explaining 2-3 typical mistakes in prose: what the mistake is, why it is tempting, and how to avoid it.
+5. Summary. A "## Summary" section of 1-2 paragraphs that synthesizes the big idea in prose (not a list), followed by a short "Looking ahead"
+   paragraph that bridges to the next item in the outline.
+6. Then a flashcards block of 5-10 cards and keyTakeaways (4-6 full sentences).
+
+Length: roughly 100 words of teaching prose per minute of study time (about %d words for this lesson), not counting the practice checks.
 Stay consistent with the notation, terminology and examples earlier lessons established; build on them explicitly ("recall from…")
-rather than re-teaching, and set up what later items in the outline will need.`, in.Minutes)
+rather than re-teaching, and set up what later items in the outline will need.
+
+%s`, in.Minutes, in.Minutes*100, WritingStyle)
 	}
 
 	prior := in.Prior
