@@ -110,7 +110,7 @@ jobs:
             -e ANTHROPIC_API_KEY="$CANARY" \
             tenure:ci
       - name: Smoke test
-        run: scripts/smoke.sh
+        run: bash scripts/smoke.sh
       - name: Production without a password stays locked
         run: |
           docker run -d --name locked --network host -e PORT=8081 \
