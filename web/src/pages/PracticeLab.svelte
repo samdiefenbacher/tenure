@@ -95,7 +95,7 @@
       <span class="chip capitalize {diffColor[item.difficulty] ?? ''}">{item.difficulty}</span>
       {#if item.solved}<span class="chip text-emerald-300"><CircleCheck size={11} /> Solved</span>{/if}
     </div>
-    <h1 class="mt-3 font-display text-3xl font-bold">{item.title}</h1>
+    <h1 class="mt-3 font-display text-3xl font-semibold">{item.title}</h1>
     <div class="mt-8">
       {#key item.id}
         <Blocks {content} ctx={{ practiceId: item.id }} onsolved={solvedCode} />
@@ -108,15 +108,15 @@
       </button>
     </div>
   {:else}
-    <header class="rise">
+    <header class="">
       <div class="flex items-center gap-3">
         <div class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]"><cfg.icon size={24} /></div>
-        <h1 class="font-display text-4xl font-bold">{cfg.title}</h1>
+        <h1 class="font-display text-3xl font-semibold">{cfg.title}</h1>
       </div>
       <p class="mt-3 max-w-2xl text-[var(--muted)]">{cfg.blurb}</p>
     </header>
 
-    <div class="rise glass glow-border mt-8 p-5" style="animation-delay:60ms">
+    <div class="glass mt-8 p-5">
       <div class="flex flex-col gap-3 sm:flex-row">
         <input class="input text-base" placeholder={kind === 'code' ? 'Topic — e.g. "graph cycle detection" or "LRU cache design"' : 'Topic — e.g. "integration by parts" or "Bayes theorem"'} bind:value={topic} onkeydown={(e) => e.key === 'Enter' && generate()} />
         <button class="btn btn-primary px-5" disabled={busy || !topic.trim()} onclick={() => generate()}>

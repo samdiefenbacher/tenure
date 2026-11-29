@@ -116,14 +116,14 @@
 </script>
 
 <div class="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-  {#if course}<div class="rise mb-6"><ProgressTracker {course} compact currentLessonId={+id} /></div>{/if}
+  {#if course}<div class="mb-6"><ProgressTracker {course} compact currentLessonId={+id} /></div>{/if}
 
   {#if error}
     <div class="p-10 text-center text-[var(--bad)]">{error}</div>
   {:else if !lesson}
     <div class="space-y-4"><div class="skeleton h-10 w-3/4"></div><div class="skeleton h-64"></div></div>
   {:else}
-    <header class="rise">
+    <header class="">
       <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--faint)]">
         {#if course}<a href="/courses/{course.id}" use:link class="hover:text-white">{course.title}</a><span>/</span>{/if}
         <span>Module {moduleNo}</span>
@@ -134,17 +134,17 @@
         {#if lesson.progress === 'completed'}<span class="chip text-emerald-300"><CircleCheck size={11} /> Completed</span>{/if}
         {#if lesson.bestScore != null}<span class="chip">Best {Math.round(lesson.bestScore)}%</span>{/if}
       </div>
-      <h1 class="mt-3 font-display text-3xl font-bold leading-tight sm:text-[2.6rem]">{lesson.title}</h1>
+      <h1 class="mt-3 font-display text-3xl font-semibold leading-tight">{lesson.title}</h1>
       <p class="mt-2 text-[var(--muted)]">{lesson.summary}</p>
     </header>
 
     {#if lesson.genStatus === 'generating' || lesson.genStatus === 'pending'}
-      <div class="glass glow-border mt-8 overflow-hidden p-8 text-center">
-        <div class="pulse-glow mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]">
+      <div class="glass mt-8 overflow-hidden p-8 text-center">
+        <div class="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[var(--accent)]">
           <Wand2 size={26} class="text-black" />
         </div>
         <div class="mt-5 font-display text-xl font-semibold">Writing this {KIND_LABEL[lesson.kind]?.toLowerCase() ?? 'lesson'}…</div>
-        {#key phase}<div class="rise mt-2 text-sm text-[var(--accent)]">{phases[phase]}</div>{/key}
+        {#key phase}<div class="mt-2 text-sm text-[var(--accent)]">{phases[phase]}</div>{/key}
         <div class="mx-auto mt-8 max-w-xl space-y-3 text-left">
           <div class="skeleton h-5 w-2/3"></div>
           <div class="skeleton h-4"></div>

@@ -29,7 +29,7 @@
       <div class="mt-1.5 flex gap-1">
         {#each course.modules as m}
           <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" title="{m.title} — {Math.round(modPct(m))}%">
-            <div class="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] transition-all duration-700" style="width:{modPct(m)}%"></div>
+            <div class="h-full rounded-full bg-[var(--accent)] transition-all duration-700" style="width:{modPct(m)}%"></div>
           </div>
         {/each}
       </div>
@@ -40,9 +40,7 @@
     </div>
   </div>
 {:else}
-  <div class="glass glow-border relative overflow-hidden p-6 sm:p-8">
-    <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--accent)] opacity-20 blur-[90px]"></div>
-    <div class="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-[var(--accent-2)] opacity-10 blur-[90px]"></div>
+  <div class="glass relative overflow-hidden p-6 sm:p-8">
     <div class="relative flex flex-col gap-6 md:flex-row md:items-center">
       <Ring value={pct} size={132} stroke={11} sub="complete" />
       <div class="min-w-0 flex-1">
@@ -64,7 +62,7 @@
             {#each course.modules as m, i}
               <div class="group relative flex-1">
                 <div class="h-2.5 overflow-hidden rounded-full bg-white/10">
-                  <div class="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] transition-all duration-1000" style="width:{modPct(m)}%"></div>
+                  <div class="h-full rounded-full bg-[var(--accent)] transition-all duration-1000" style="width:{modPct(m)}%"></div>
                 </div>
                 <div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 w-max max-w-[220px] -translate-x-1/2 rounded-lg border border-[var(--border)] bg-[#12101d] px-2.5 py-1.5 text-xs opacity-0 shadow-xl transition-opacity group-hover:opacity-100">
                   <div class="font-semibold">Module {i + 1}: {m.title}</div>

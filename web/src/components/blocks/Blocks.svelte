@@ -58,7 +58,7 @@
 {#key attemptKey}
   <div class="space-y-6">
     {#each blocks as b, i}
-      <div class="rise" style="animation-delay:{Math.min(i, 8) * 40}ms">
+      <div class="">
         {#if b.type === 'markdown'}
           <Markdown src={b.md} />
         {:else if b.type === 'callout'}
@@ -75,11 +75,11 @@
 {/key}
 
 {#if content?.keyTakeaways?.length}
-  <section class="glass glow-border mt-8 p-6">
+  <section class="glass mt-8 p-6">
     <div class="label mb-3">Key takeaways</div>
     <ul class="space-y-2">
       {#each content.keyTakeaways as t}
-        <li class="flex gap-3 text-[15px] text-[#dedcf0]"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]"></span><Markdown src={t} class="prose-sm" /></li>
+        <li class="flex gap-3 text-[15px] text-[#dedcf0]"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"></span><Markdown src={t} class="prose-sm" /></li>
       {/each}
     </ul>
   </section>
@@ -87,7 +87,7 @@
 
 {#if assessment}
   <div class="sticky bottom-4 z-10 mt-10">
-    <div class="glass glow-border flex flex-wrap items-center gap-4 p-4 shadow-2xl">
+    <div class="glass flex flex-wrap items-center gap-4 p-4 shadow-2xl">
       {#if final}
         <Ring value={final.pct} size={64} stroke={6} />
         <div class="flex-1">

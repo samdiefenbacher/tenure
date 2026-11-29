@@ -44,11 +44,11 @@
 </script>
 
 <div class="mx-auto max-w-3xl px-4 py-10 sm:px-8">
-  <h1 class="rise font-display text-4xl font-bold">Settings</h1>
-  <p class="rise mt-2 text-[var(--muted)]">Connect your AI providers. Keys saved here are stored in your database and override Railway environment variables.</p>
+  <h1 class="font-display text-3xl font-semibold">Settings</h1>
+  <p class="mt-2 text-[var(--muted)]">Connect your AI providers. Keys saved here are stored in your database and override Railway environment variables.</p>
 
   {#if s}
-    <section class="rise glass mt-8 p-6">
+    <section class="glass mt-8 p-6">
       <div class="flex items-center gap-2"><KeyRound size={17} class="text-[var(--accent)]" /><h2 class="font-display text-lg font-semibold">API keys</h2></div>
 
       {#each [
@@ -74,7 +74,7 @@
       {/each}
     </section>
 
-    <section class="rise glass mt-4 p-6" style="animation-delay:60ms">
+    <section class="glass mt-4 p-6">
       <div class="flex items-center gap-2"><Cpu size={17} class="text-[var(--accent)]" /><h2 class="font-display text-lg font-semibold">Models</h2></div>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block"><span class="mb-1.5 block text-sm text-[var(--muted)]">Claude model</span><input class="input font-mono text-sm" bind:value={claudeModel} /></label>
@@ -85,7 +85,7 @@
 
     <div class="mt-4 flex justify-end"><button class="btn btn-primary px-6" onclick={save} disabled={saving}><Save size={15} /> Save</button></div>
 
-    <section class="rise glass mt-8 p-6" style="animation-delay:120ms">
+    <section class="glass mt-8 p-6">
       <div class="flex items-center gap-2"><Code2 size={17} class="text-[var(--accent)]" /><h2 class="font-display text-lg font-semibold">Code runner</h2></div>
       <div class="mt-4 flex flex-wrap gap-2">
         {#each Object.entries(app.meta.languages ?? {}) as [l, ok]}

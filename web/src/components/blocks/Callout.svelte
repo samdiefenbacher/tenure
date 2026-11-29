@@ -12,7 +12,7 @@
 </script>
 
 <aside class="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-white/[0.025] p-5 pl-6" style="--c:{s.color}">
-  <div class="absolute inset-y-0 left-0 w-1 bg-[var(--c)] shadow-[0_0_20px_var(--c)]"></div>
+  <div class="absolute inset-y-0 left-0 w-1 bg-[var(--c)]"></div>
   <div class="mb-2 flex items-center gap-2 text-sm font-semibold" style="color:var(--c)">
     <s.icon size={16} />
     {block.title || s.label}

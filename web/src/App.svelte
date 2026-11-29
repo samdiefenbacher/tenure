@@ -4,7 +4,6 @@
   import { api, refreshCourses } from './lib/api.js';
   import { app } from './lib/state.svelte.js';
   import { route } from './lib/router.svelte.js';
-  import Aurora from './components/Aurora.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import TutorDrawer from './components/TutorDrawer.svelte';
   import Login from './pages/Login.svelte';
@@ -50,8 +49,6 @@
   const fullBleed = $derived(route.name === 'chat');
 </script>
 
-<Aurora />
-
 {#if app.authed === null}
   <div class="grid min-h-screen place-items-center"><div class="skeleton h-12 w-12 !rounded-2xl"></div></div>
 {:else if !app.authed}
@@ -87,7 +84,7 @@
 
 <div class="pointer-events-none fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-2">
   {#each app.toasts as t (t.id)}
-    <div class="rise glass pointer-events-auto flex max-w-sm items-start gap-2.5 px-4 py-3 text-sm shadow-2xl">
+    <div class="pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--elevated)] px-4 py-3 text-sm shadow-lg">
       {#if t.kind === 'success'}<CircleCheck size={17} class="mt-0.5 shrink-0 text-emerald-400" />
       {:else if t.kind === 'error'}<CircleAlert size={17} class="mt-0.5 shrink-0 text-rose-400" />
       {:else}<Info size={17} class="mt-0.5 shrink-0 text-[var(--accent)]" />{/if}

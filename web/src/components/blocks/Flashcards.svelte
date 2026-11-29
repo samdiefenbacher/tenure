@@ -26,11 +26,11 @@
     </header>
     <button class="group block w-full [perspective:1400px]" onclick={() => (flipped = !flipped)} aria-label="Flip card">
       <div class="relative min-h-[190px] transition-transform duration-500 [transform-style:preserve-3d] {flipped ? '[transform:rotateY(180deg)]' : ''}">
-        <div class="absolute inset-0 grid place-items-center rounded-2xl border border-[var(--border-strong)] bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 [backface-visibility:hidden]">
+        <div class="absolute inset-0 grid place-items-center rounded-2xl border border-[var(--border-strong)] bg-[var(--elevated)] p-6 [backface-visibility:hidden]">
           <Markdown src={cards[i].front} class="text-center text-lg" />
           <span class="absolute bottom-3 text-[11px] text-[var(--faint)]">click to flip</span>
         </div>
-        <div class="absolute inset-0 grid place-items-center rounded-2xl border border-[hsl(var(--hue)_90%_70%/0.35)] bg-[var(--accent-soft)] p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+        <div class="absolute inset-0 grid place-items-center rounded-2xl border border-[var(--border-strong)] bg-[var(--elevated)] p-6 [backface-visibility:hidden] [transform:rotateY(180deg)]">
           <Markdown src={cards[i].back} class="text-center" />
         </div>
       </div>

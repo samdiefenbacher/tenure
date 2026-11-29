@@ -61,5 +61,5 @@
 </QuestionShell>
 
 {#if showRef && !assessment}
-  <div class="rise glass mt-2 p-5"><div class="label mb-2">Model answer</div><Markdown src={block.reference} /></div>
+  <div class="glass mt-2 p-5"><div class="label mb-2">Model answer</div><Markdown src={block.reference} /></div>
 {/if}

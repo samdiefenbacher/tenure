@@ -203,7 +203,7 @@
 
 {#if showSolution && block.solution}
   {@const solLang = block.solution[lang] ? lang : Object.keys(block.solution)[0]}
-  <div class="rise glass mt-2 p-5">
+  <div class="glass mt-2 p-5">
     <div class="label mb-2">Reference solution · {LABELS[solLang] ?? solLang}</div>
     <Markdown src={'```' + solLang + '\n' + block.solution[solLang] + '\n```'} />
   </div>

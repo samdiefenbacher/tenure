@@ -44,14 +44,14 @@
 </script>
 
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
-  <header class="rise">
+  <header class="">
     <div class="label">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-    <h1 class="mt-2 font-display text-4xl font-bold sm:text-5xl">{greeting}, <span class="gradient-text">Sam</span>.</h1>
+    <h1 class="mt-2 font-display text-3xl font-semibold">{greeting}, <span class="">Sam</span>.</h1>
     <p class="mt-3 max-w-xl text-[var(--muted)]">What are we mastering today?</p>
   </header>
 
   {#if noKeys}
-    <a href="/settings" use:link class="rise glass mt-6 flex items-center gap-3 border-amber-300/30 p-4 text-sm">
+    <a href="/settings" use:link class="glass mt-6 flex items-center gap-3 border-amber-300/30 p-4 text-sm">
       <KeyRound size={18} class="text-amber-300" />
       <span class="flex-1">Connect Claude or OpenAI to generate courses and chat with your tutor.</span>
       <span class="text-[var(--accent)]">Add API keys →</span>
@@ -60,14 +60,14 @@
 
   <section class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
     {#each [
-      { icon: Flame, label: 'Day streak', value: dash?.streakDays ?? '—', color: '#fb923c' },
+      { icon: Flame, label: 'Day streak', value: dash?.streakDays ?? '—', color: 'var(--muted)' },
       { icon: BookOpenCheck, label: 'Lessons completed', value: dash ? `${dash.lessonsCompleted}` : '—', color: 'var(--accent)' },
-      { icon: Target, label: 'Avg. quiz score', value: dash?.avgScore != null ? `${Math.round(dash.avgScore)}%` : '—', color: '#34d399' },
-      { icon: Trophy, label: 'Problems solved', value: dash?.practiceSolved ?? '—', color: '#fbbf24' },
+      { icon: Target, label: 'Avg. quiz score', value: dash?.avgScore != null ? `${Math.round(dash.avgScore)}%` : '—', color: 'var(--muted)' },
+      { icon: Trophy, label: 'Problems solved', value: dash?.practiceSolved ?? '—', color: 'var(--muted)' },
     ] as s, i}
-      <div class="rise glass p-5" style="animation-delay:{i * 60}ms">
+      <div class="glass p-5">
         <div class="flex items-center gap-2 text-xs text-[var(--muted)]"><s.icon size={15} style="color:{s.color}" /> {s.label}</div>
-        <div class="mt-2 font-display text-3xl font-bold tabular-nums">{s.value}</div>
+        <div class="mt-2 font-display text-3xl font-semibold tabular-nums">{s.value}</div>
       </div>
     {/each}
   </section>
@@ -81,8 +81,7 @@
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {#each inProgress as c, i (c.id)}
           {@const pct = c.lessonCount ? (c.completedCount / c.lessonCount) * 100 : 0}
-          <a href="/courses/{c.id}" use:link class="rise glass group relative overflow-hidden p-5 transition-transform hover:-translate-y-1" style="--hue:{c.hue};animation-delay:{i * 50}ms">
-            <div class="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[var(--accent)] opacity-25 blur-3xl transition-opacity group-hover:opacity-40"></div>
+          <a href="/courses/{c.id}" use:link class="glass group relative overflow-hidden p-5 transition-transform hover:-translate-y-1" style="--hue:{c.hue}">
             <div class="relative flex items-start gap-4">
               <div class="min-w-0 flex-1">
                 <div class="text-3xl">{c.emoji}</div>
@@ -99,7 +98,7 @@
         {/each}
       </div>
     {:else}
-      <a href="/new" use:link class="glass glow-border group flex flex-col items-center justify-center p-12 text-center">
+      <a href="/new" use:link class="glass group flex flex-col items-center justify-center p-12 text-center">
         <Sparkles size={28} class="text-[var(--accent)]" />
         <div class="mt-3 font-display text-xl font-semibold">Create your first course</div>
         <div class="mt-1 text-sm text-[var(--muted)]">Describe anything — from quantum mechanics to system design interviews.</div>
@@ -118,18 +117,18 @@
           <div
             class="h-[13px] w-[13px] rounded-[3px] transition-colors"
             title="{d.key}: {d.count} activities"
-            style="background:{['rgb(255 255 255 / .06)', 'hsl(var(--hue) 70% 40% / .55)', 'hsl(var(--hue) 80% 55% / .7)', 'hsl(var(--hue) 90% 65% / .85)', 'hsl(var(--hue) 95% 75%)'][level(d.count)]}"
+            style="background:{['rgb(255 255 255 / .06)', 'rgb(16 163 127 / .35)', 'rgb(16 163 127 / .55)', 'rgb(16 163 127 / .8)', 'rgb(16 163 127)'][level(d.count)]}"
           ></div>
         {/each}
       </div>
       <div class="mt-5 grid gap-3 sm:grid-cols-2">
         <a href="/code" use:link class="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-4 transition-colors hover:bg-white/[0.04]">
-          <div class="grid h-10 w-10 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300"><Code2 size={19} /></div>
+          <div class="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-[var(--muted)]"><Code2 size={19} /></div>
           <div class="flex-1"><div class="font-semibold">Code Lab</div><div class="text-xs text-[var(--muted)]">Interview problems, real test runner</div></div>
           <ArrowRight size={15} class="text-[var(--faint)] transition-transform group-hover:translate-x-1" />
         </a>
         <a href="/math" use:link class="group flex items-center gap-3 rounded-xl border border-[var(--border)] bg-black/20 p-4 transition-colors hover:bg-white/[0.04]">
-          <div class="grid h-10 w-10 place-items-center rounded-xl bg-fuchsia-400/10 text-fuchsia-300"><Sigma size={19} /></div>
+          <div class="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-[var(--muted)]"><Sigma size={19} /></div>
           <div class="flex-1"><div class="font-semibold">Math Lab</div><div class="text-xs text-[var(--muted)]">Problem sets, symbolic answer checking</div></div>
           <ArrowRight size={15} class="text-[var(--faint)] transition-transform group-hover:translate-x-1" />
         </a>

@@ -46,7 +46,7 @@
       {@const st = optState(i)}
       <button
         class="group flex items-start gap-3 rounded-xl border px-4 py-3 text-left transition-all
-        {st === 'sel' ? 'border-[hsl(var(--hue)_90%_70%/0.6)] bg-[var(--accent-soft)]' : ''}
+        {st === 'sel' ? 'border-[rgb(255_255_255/0.6)] bg-[var(--accent-soft)]' : ''}
         {st === 'good' ? 'border-emerald-400/50 bg-emerald-400/10' : ''}
         {st === 'bad' ? 'border-rose-400/50 bg-rose-400/10' : ''}
         {st === '' ? 'border-[var(--border)] bg-black/20 hover:border-[var(--border-strong)] hover:bg-white/[0.04]' : ''}"
@@ -54,7 +54,7 @@
         disabled={locked}
       >
         <span
-          class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center border text-[11px] font-bold transition-all {multi ? 'rounded-md' : 'rounded-full'}
+          class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center border text-[11px] font-semibold transition-all {multi ? 'rounded-md' : 'rounded-full'}
           {st === 'sel' ? 'border-[var(--accent)] bg-[var(--accent)] text-black' : 'border-[var(--border-strong)] text-[var(--muted)]'}
           {st === 'good' ? '!border-emerald-400 !bg-emerald-400 !text-black' : ''} {st === 'bad' ? '!border-rose-400 !bg-rose-400 !text-black' : ''}"
         >

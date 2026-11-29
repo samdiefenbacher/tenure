@@ -17,10 +17,10 @@
   let timer;
 
   const KIND = {
-    lesson: { icon: BookOpen, label: 'Lesson', color: 'var(--accent)' },
-    lab: { icon: FlaskConical, label: 'Lab', color: '#5eead4' },
-    quiz: { icon: ClipboardCheck, label: 'Quiz', color: '#fcd34d' },
-    exam: { icon: GraduationCap, label: 'Exam', color: '#fb7185' },
+    lesson: { icon: BookOpen, label: 'Lesson', color: 'var(--muted)' },
+    lab: { icon: FlaskConical, label: 'Lab', color: 'var(--muted)' },
+    quiz: { icon: ClipboardCheck, label: 'Quiz', color: 'var(--muted)' },
+    exam: { icon: GraduationCap, label: 'Exam', color: 'var(--muted)' },
   };
 
   async function load() {
@@ -86,14 +86,13 @@
   </div>
 {:else if course.status === 'generating' && !course.modules.length}
   <div class="grid min-h-[80vh] place-items-center p-8 text-center">
-    <div class="rise max-w-md">
+    <div class="max-w-md">
       <div class="relative mx-auto h-28 w-28">
-        <div class="absolute inset-0 animate-ping rounded-full bg-[var(--accent)] opacity-20"></div>
-        <div class="pulse-glow relative grid h-28 w-28 place-items-center rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]">
+        <div class="relative grid h-28 w-28 place-items-center rounded-full bg-[var(--accent)]">
           <Wand2 size={40} class="text-black" />
         </div>
       </div>
-      <h1 class="mt-8 font-display text-3xl font-bold">Designing your syllabus</h1>
+      <h1 class="mt-8 font-display text-3xl font-semibold">Designing your syllabus</h1>
       <p class="mt-3 text-[var(--muted)]">Your professor is structuring modules, labs, quizzes and exams for:</p>
       <p class="mt-3 rounded-xl border border-[var(--border)] bg-black/20 p-3 text-sm italic text-[#d4d2e6]">"{course.prompt}"</p>
       <p class="mt-4 text-xs text-[var(--faint)]">This usually takes 30–90 seconds.</p>
@@ -103,7 +102,7 @@
   <div class="grid min-h-[70vh] place-items-center p-8 text-center">
     <div class="max-w-md">
       <TriangleAlert size={36} class="mx-auto text-[var(--bad)]" />
-      <h1 class="mt-4 font-display text-2xl font-bold">Couldn't generate this course</h1>
+      <h1 class="mt-4 font-display text-2xl font-semibold">Couldn't generate this course</h1>
       <p class="mt-2 break-words text-sm text-[var(--muted)]">{course.error}</p>
       <div class="mt-6 flex justify-center gap-2">
         <button class="btn btn-primary" onclick={retry}><RefreshCw size={15} /> Try again</button>
@@ -113,8 +112,8 @@
   </div>
 {:else}
   <div class="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
-    <header class="rise flex flex-col gap-5 sm:flex-row sm:items-start">
-      <div class="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-[var(--accent-soft)] text-5xl ring-1 ring-[hsl(var(--hue)_90%_70%/0.25)]">{course.emoji}</div>
+    <header class="flex flex-col gap-5 sm:flex-row sm:items-start">
+      <div class="grid h-20 w-20 shrink-0 place-items-center rounded-3xl bg-[var(--accent-soft)] text-5xl ring-1 ring-[rgb(255_255_255/0.25)]">{course.emoji}</div>
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap gap-2">
           {#if course.subject}<span class="chip chip-accent">{course.subject}</span>{/if}
@@ -122,14 +121,14 @@
           <span class="chip">{course.modules.length} modules</span>
           <span class="chip">via {course.provider === 'openai' ? 'Codex / GPT' : 'Claude'}</span>
         </div>
-        <h1 class="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl">{course.title}</h1>
+        <h1 class="mt-3 font-display text-3xl font-semibold leading-tight">{course.title}</h1>
         <p class="mt-2 max-w-3xl text-[var(--muted)]">{course.description}</p>
       </div>
     </header>
 
-    <div class="rise mt-8" style="animation-delay:60ms"><ProgressTracker {course} /></div>
+    <div class="mt-8"><ProgressTracker {course} /></div>
 
-    <div class="rise mt-4 flex flex-wrap gap-2" style="animation-delay:100ms">
+    <div class="mt-4 flex flex-wrap gap-2">
       {#if pending > 0}
         <button class="btn btn-sm" onclick={generateAll}><Wand2 size={14} /> Write all {pending} remaining lessons</button>
       {/if}
@@ -143,7 +142,7 @@
     {#if course.error}<div class="mt-3 text-sm text-[var(--warn)]">{course.error}</div>{/if}
 
     {#if extendOpen}
-      <div class="rise glass mt-3 flex flex-col gap-2 p-3 sm:flex-row">
+      <div class="glass mt-3 flex flex-col gap-2 p-3 sm:flex-row">
         <input class="input" placeholder="What should come next? e.g. 'add 3 modules on advanced topics and a capstone project'" bind:value={extendPrompt} />
         <button class="btn btn-primary" disabled={!extendPrompt.trim()} onclick={extend}><Wand2 size={15} /> Extend</button>
       </div>
@@ -152,7 +151,7 @@
     <div class="mt-10 space-y-8">
       {#each course.modules as m, mi}
         {@const doneCount = m.lessons.filter((l) => l.progress === 'completed').length}
-        <section class="rise" style="animation-delay:{140 + mi * 40}ms">
+        <section class="">
           <div class="mb-3 flex items-baseline gap-3">
             <span class="font-display text-sm font-semibold text-[var(--accent)]">MODULE {String(mi + 1).padStart(2, '0')}</span>
             <h2 class="font-display text-xl font-semibold">{m.title}</h2>

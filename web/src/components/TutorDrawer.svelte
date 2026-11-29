@@ -30,15 +30,15 @@
 </script>
 
 {#if app.tutor.open}
-  <button class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" onclick={() => (app.tutor.open = false)} aria-label="Close tutor"></button>
+  <button class="fixed inset-0 z-40 bg-black/40" onclick={() => (app.tutor.open = false)} aria-label="Close tutor"></button>
 {/if}
 <aside
-  class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[520px] flex-col border-l border-[var(--border)] bg-[rgb(10_9_18/0.92)] shadow-2xl backdrop-blur-2xl transition-transform duration-300 {app.tutor.open
+  class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[520px] flex-col border-l border-[var(--border)] bg-[var(--sidebar)] shadow-2xl transition-transform duration-300 {app.tutor.open
     ? 'translate-x-0'
     : 'translate-x-full'}"
 >
   <header class="flex items-center gap-2 border-b border-[var(--border)] px-4 py-3">
-    <div class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></div>
+    <div class="h-2 w-2 rounded-full bg-emerald-400"></div>
     <div class="font-display font-semibold">Tutor</div>
     <span class="text-xs text-[var(--faint)]">{lessonId ? 'knows this lesson' : courseId ? 'knows this course' : 'general'}</span>
     {#if threadId}

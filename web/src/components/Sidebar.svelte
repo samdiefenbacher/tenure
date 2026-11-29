@@ -24,17 +24,17 @@
 </script>
 
 <aside
-  class="fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-[var(--border)] bg-[rgb(9_8_16/0.72)] backdrop-blur-2xl transition-transform duration-300 lg:translate-x-0 {app.sidebarOpen
+  class="fixed inset-y-0 left-0 z-40 flex w-[280px] flex-col border-r border-[var(--border)] bg-[var(--sidebar)] transition-transform duration-300 lg:translate-x-0 {app.sidebarOpen
     ? 'translate-x-0'
     : '-translate-x-full'}"
 >
   <div class="flex items-center justify-between px-5 pb-4 pt-6">
     <a href="/" use:link class="group flex items-center gap-3">
-      <div class="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)] shadow-[0_8px_30px_-6px_hsl(var(--hue)_90%_60%/0.7)] transition-transform group-hover:rotate-6">
-        <svg viewBox="0 0 64 64" class="h-6 w-6"><path d="M14 46 32 16l18 30H38l-6-10-6 10z" fill="#0b0716" /></svg>
+      <div class="grid h-10 w-10 place-items-center rounded-xl bg-[var(--accent)] transition-transform group-hover:rotate-6">
+        <svg viewBox="0 0 64 64" class="h-6 w-6"><path d="M14 46 32 16l18 30H38l-6-10-6 10z" fill="#171717" /></svg>
       </div>
       <div>
-        <div class="font-display text-lg font-bold leading-none">Sam's LMS</div>
+        <div class="font-display text-lg font-semibold leading-none">Sam's LMS</div>
         <div class="mt-1 text-[11px] text-[var(--faint)]">learn anything</div>
       </div>
     </a>
@@ -83,7 +83,7 @@
             {:else}
               <div class="mt-1.5 flex items-center gap-2">
                 <div class="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-                  <div class="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] transition-all duration-700" style="width:{pct(c)}%"></div>
+                  <div class="h-full rounded-full bg-[var(--accent)] transition-all duration-700" style="width:{pct(c)}%"></div>
                 </div>
                 <span class="text-[10px] tabular-nums text-[var(--faint)]">{pct(c)}%</span>
               </div>
@@ -104,5 +104,5 @@
 </aside>
 
 {#if app.sidebarOpen}
-  <button class="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden" onclick={() => (app.sidebarOpen = false)} aria-label="Close menu"></button>
+  <button class="fixed inset-0 z-30 bg-black/50 lg:hidden" onclick={() => (app.sidebarOpen = false)} aria-label="Close menu"></button>
 {/if}

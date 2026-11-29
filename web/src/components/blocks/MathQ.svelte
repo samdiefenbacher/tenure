@@ -43,7 +43,7 @@
   {#if !assessment && hintsShown > 0}
     <div class="mt-4 space-y-2">
       {#each (block.hints ?? []).slice(0, hintsShown) as h, i}
-        <div class="rise flex gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[0.05] p-3 text-sm">
+        <div class="flex gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[0.05] p-3 text-sm">
           <Lightbulb size={16} class="mt-0.5 shrink-0 text-amber-300" />
           <Markdown src={h} class="prose-sm" />
         </div>
@@ -72,5 +72,5 @@
 </QuestionShell>
 
 {#if showSolution && !assessment && block.solution}
-  <div class="rise glass mt-2 p-5"><div class="label mb-2">Worked solution</div><Markdown src={block.solution} /></div>
+  <div class="glass mt-2 p-5"><div class="label mb-2">Worked solution</div><Markdown src={block.solution} /></div>
 {/if}

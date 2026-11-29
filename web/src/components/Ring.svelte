@@ -25,12 +25,12 @@
       stroke-linecap="round"
       stroke-dasharray={c}
       stroke-dashoffset={c * (1 - pct / 100)}
-      style="transition: stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 0 8px hsl(var(--hue) 90% 65% / .55))"
+      style="transition: stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)"
     />
   </svg>
   <div class="absolute inset-0 grid place-items-center text-center">
     <div>
-      <div class="font-display font-bold leading-none" style="font-size:{size * 0.24}px">{label || `${Math.round(pct)}%`}</div>
+      <div class="font-display font-semibold leading-none" style="font-size:{size * 0.24}px">{label || `${Math.round(pct)}%`}</div>
       {#if sub}<div class="mt-1 text-[11px] text-[var(--muted)]">{sub}</div>{/if}
     </div>
   </div>

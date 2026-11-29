@@ -116,7 +116,7 @@
       <div class="space-y-4">{#each [1, 2, 3] as _}<div class="skeleton h-16"></div>{/each}</div>
     {:else if !messages.length}
       <div class="mx-auto flex h-full max-w-xl flex-col items-center justify-center text-center">
-        <div class="pulse-glow grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]">
+        <div class="grid h-14 w-14 place-items-center rounded-2xl bg-[var(--accent)]">
           <GraduationCap size={26} class="text-black" />
         </div>
         <h2 class="mt-5 font-display text-2xl font-semibold">{lessonId ? 'Ask about this lesson' : 'What do you want to learn?'}</h2>
@@ -136,11 +136,11 @@
         {#each messages as m}
           {#if m.role === 'user'}
             <div class="flex justify-end">
-              <div class="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--accent-soft)] px-4 py-3 text-[15px] ring-1 ring-[hsl(var(--hue)_90%_70%/0.2)]">{m.content}</div>
+              <div class="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[var(--accent-soft)] px-4 py-3 text-[15px] ring-1 ring-[rgb(255_255_255/0.2)]">{m.content}</div>
             </div>
           {:else}
             <div class="flex gap-3">
-              <div class="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]">
+              <div class="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent)]">
                 <Sparkles size={14} class="text-black" />
               </div>
               <div class="min-w-0 flex-1">
@@ -160,7 +160,7 @@
 
   <div class="border-t border-[var(--border)] bg-black/20 p-3 sm:p-4">
     <div class="mx-auto max-w-3xl">
-      <div class="glass flex items-end gap-2 !rounded-2xl p-2 focus-within:shadow-[0_0_0_4px_hsl(var(--hue)_90%_70%/0.1)]">
+      <div class="glass flex items-end gap-2 !rounded-2xl p-2 focus-within:">
         <textarea
           class="max-h-48 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-2.5 text-[15px] outline-none placeholder:text-[var(--faint)]"
           rows="1"
