@@ -13,7 +13,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /web/dist ./web/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/sams-lms .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/tenure .
 
 # ---- 3. runtime: the app + toolchains for the code runner ----
 FROM debian:bookworm-slim
@@ -28,8 +28,8 @@ ENV PATH=/usr/local/go/bin:$PATH \
 RUN mkdir -p /tmp/lms-gocache && cd /tmp && printf 'package main\nimport ("bufio";"fmt";"os";"sort";"strings";"strconv";"math";"container/heap")\nvar _ = heap.Init\nvar _ = math.Max\nfunc main(){r:=bufio.NewReader(os.Stdin);_=r;s:=[]int{2,1};sort.Ints(s);fmt.Println(strings.Repeat("a",1),strconv.Itoa(s[0]))}\n' > warm.go \
     && GOCACHE=/tmp/lms-gocache GO111MODULE=off go build -o /dev/null warm.go && rm warm.go \
     && chmod -R 777 /tmp/lms-gocache
-COPY --from=server /out/sams-lms /usr/local/bin/sams-lms
+COPY --from=server /out/tenure /usr/local/bin/tenure
 # Runs as root so the code runner can drop each submission to the unprivileged "nobody" user.
 ENV PORT=8080
 EXPOSE 8080
-CMD ["sams-lms"]
+CMD ["tenure"]

@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/samdiefenbacher/sams-lms/internal/auth"
-	"github.com/samdiefenbacher/sams-lms/internal/server"
-	"github.com/samdiefenbacher/sams-lms/internal/store"
-	"github.com/samdiefenbacher/sams-lms/web"
+	"github.com/samdiefenbacher/tenure/internal/auth"
+	"github.com/samdiefenbacher/tenure/internal/server"
+	"github.com/samdiefenbacher/tenure/internal/store"
+	"github.com/samdiefenbacher/tenure/web"
 )
 
 func env(k, def string) string {
@@ -63,7 +63,7 @@ func main() {
 	addr := ":" + env("PORT", "8080")
 	hs := &http.Server{Addr: addr, Handler: srv.Routes(), ReadHeaderTimeout: 15 * time.Second}
 	go func() {
-		log.Printf("Sam's LMS listening on %s", addr)
+		log.Printf("Tenure listening on %s", addr)
 		if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal(err)
 		}

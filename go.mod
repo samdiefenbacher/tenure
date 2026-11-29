@@ -1,4 +1,4 @@
-module github.com/samdiefenbacher/sams-lms
+module github.com/samdiefenbacher/tenure
 
 go 1.25.6
 

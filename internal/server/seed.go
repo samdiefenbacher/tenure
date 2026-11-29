@@ -5,7 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 
-	"github.com/samdiefenbacher/sams-lms/internal/store"
+	"github.com/samdiefenbacher/tenure/internal/store"
 )
 
 //go:embed seed.json

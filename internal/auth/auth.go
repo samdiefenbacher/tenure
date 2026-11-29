@@ -25,6 +25,7 @@ type Auth struct {
 func New(password, secret string, secure bool) *Auth {
 	if secret == "" {
 		// Derive a stable secret from the password so sessions survive restarts.
+		// "sams-lms" is the project's original name, kept so existing sessions stay valid.
 		sum := sha256.Sum256([]byte("sams-lms:" + password))
 		secret = string(sum[:])
 	}

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/samdiefenbacher/sams-lms/internal/ai"
-	"github.com/samdiefenbacher/sams-lms/internal/store"
+	"github.com/samdiefenbacher/tenure/internal/ai"
+	"github.com/samdiefenbacher/tenure/internal/store"
 )
 
 func isAssessment(kind string) bool { return kind == "quiz" || kind == "exam" }

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/samdiefenbacher/sams-lms/internal/ai"
-	"github.com/samdiefenbacher/sams-lms/internal/auth"
-	"github.com/samdiefenbacher/sams-lms/internal/store"
+	"github.com/samdiefenbacher/tenure/internal/ai"
+	"github.com/samdiefenbacher/tenure/internal/auth"
+	"github.com/samdiefenbacher/tenure/internal/store"
 )
 
 type badJSON struct{}

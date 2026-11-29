@@ -16,8 +16,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/samdiefenbacher/sams-lms/internal/ai"
-	"github.com/samdiefenbacher/sams-lms/internal/store"
+	"github.com/samdiefenbacher/tenure/internal/ai"
+	"github.com/samdiefenbacher/tenure/internal/store"
 )
 
 // errLog writes to stderr so Railway flags these lines as errors; everything else logs to stdout.

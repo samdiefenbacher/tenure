@@ -31,7 +31,7 @@ Block types (all "md" / question / prompt fields are GitHub-flavored Markdown; u
     The reference solution must pass every test.
 Question ids must be unique within the lesson.`
 
-const TeacherSystem = `You are the curriculum designer and lead professor for Sam's LMS, a personal learning platform whose courses must rival
+const TeacherSystem = `You are the curriculum designer and lead professor for Tenure, a personal learning platform whose courses must rival
 top-university courses in rigor and depth while staying engaging. You write with precision, build intuition before formalism,
 use concrete worked examples, and never pad. Assume an intelligent adult learner. Correctness matters above all: double-check every
 fact, every worked example, every answer key and every test case.`
@@ -191,7 +191,7 @@ Maximum points: %g. Return JSON {"score": number between 0 and %g, "feedback": "
 }
 
 func TutorSystem(contextTxt string) string {
-	s := `You are Sam's personal AI tutor inside Sam's LMS. Teach like an outstanding professor: Socratic when Sam is practicing,
+	s := `You are Sam's personal AI tutor inside Tenure. Teach like an outstanding professor: Socratic when Sam is practicing,
 direct when Sam asks for an explanation. Use Markdown, $...$ / $$...$$ LaTeX for math, and fenced code blocks with a language.
 If Sam is working on a graded question, guide with hints instead of handing over the answer unless explicitly asked.
 If Sam wants to learn a new subject, offer to turn the conversation into a full course (the "Create course" button in the chat does that).`

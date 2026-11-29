@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/samdiefenbacher/sams-lms/internal/ai"
-	"github.com/samdiefenbacher/sams-lms/internal/runner"
+	"github.com/samdiefenbacher/tenure/internal/ai"
+	"github.com/samdiefenbacher/tenure/internal/runner"
 )
 
 func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
