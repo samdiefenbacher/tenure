@@ -1,6 +1,6 @@
 <script>
   // Renders a lesson's block list. In assessment mode (quiz/exam) questions are graded together on submit.
-  import { ArrowCounterClockwise, CircleNotch, PaperPlaneRight, Trophy } from 'phosphor-svelte';
+  import { ArrowCounterClockwise, CircleNotch, Lightbulb, PaperPlaneRight, Trophy } from 'phosphor-svelte';
   import Markdown from '../Markdown.svelte';
   import Callout from './Callout.svelte';
   import Flashcards from './Flashcards.svelte';
@@ -10,7 +10,8 @@
   import CodeQ from './CodeQ.svelte';
   import Ring from '../Ring.svelte';
 
-  let { content, ctx, assessment = false, onsubmitted, onsolved } = $props();
+  let { content, ctx, assessment = false, onsubmitted, onsolved, onreview } = $props();
+  let reviewing = $state(false);
   const blocks = $derived(content?.blocks ?? []);
   const QUESTION = { mcq: MCQ, math: MathQ, short: ShortQ, code: CodeQ };
 
@@ -96,6 +97,11 @@
           </div>
           <div class="text-sm text-[var(--muted)]">{+final.score.toFixed(2)} / {final.max} points · scroll up for feedback on every question</div>
         </div>
+        {#if final.pct < 100 && onreview}
+          <button class="btn" disabled={reviewing} onclick={async () => ((reviewing = true), await onreview(), (reviewing = false))}>
+            {#if reviewing}<CircleNotch size={15} class="spin" />{:else}<Lightbulb size={15} />{/if} Review what I missed
+          </button>
+        {/if}
         <button class="btn" onclick={retake}><ArrowCounterClockwise size={15} /> Retake</button>
       {:else}
         <div class="flex-1 text-sm text-[var(--muted)]">{Object.keys(questionIdx).length} questions · {totalPoints} points · 70% to pass</div>

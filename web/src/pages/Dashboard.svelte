@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { Plus, ArrowRight, Code, Sigma, Key, BookOpen, Flask, ListChecks, Exam, Clock } from 'phosphor-svelte';
+  import { Plus, ArrowRight, Code, Sigma, Key, BookOpen, Flask, ListChecks, Exam, Clock, ArrowCounterClockwise } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app } from '../lib/state.svelte.js';
   import { link } from '../lib/router.svelte.js';
@@ -8,7 +8,7 @@
   let dash = $state(null);
   let upNext = $state(null); // { course, lesson, pct }
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const KIND = { lesson: ['Lesson', BookOpen], lab: ['Lab', Flask], quiz: ['Quiz', ListChecks], exam: ['Exam', Exam] };
+  const KIND = { lesson: ['Lesson', BookOpen], lab: ['Lab', Flask], quiz: ['Quiz', ListChecks], exam: ['Exam', Exam], review: ['Review', ArrowCounterClockwise] };
 
   onMount(async () => {
     dash = await api.get(`/api/dashboard?tz=${encodeURIComponent(tz)}`);
@@ -50,7 +50,7 @@
     const s = (Date.now() - new Date(t)) / 1000;
     return s < 60 ? 'now' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
   };
-  const activityLabel = { course_created: 'Created', lesson_completed: 'Completed', attempt: 'Scored', practice_solved: 'Solved' };
+  const activityLabel = { course_created: 'Created', lesson_completed: 'Completed', attempt: 'Scored', practice_solved: 'Solved', review_created: 'Review for' };
 </script>
 
 <div class="mx-auto max-w-5xl px-4 py-8 sm:px-8 sm:py-14">

@@ -1,7 +1,7 @@
 <script>
   import { onDestroy } from 'svelte';
   import {
-    BookOpen, Flask, ListChecks, Exam, Check, CircleNotch, MagicWand, Trash, ChatCircle, Plus, ArrowsClockwise, Warning, Clock, ArrowRight,
+    BookOpen, Flask, ListChecks, Exam, Check, CircleNotch, MagicWand, Trash, ChatCircle, Plus, ArrowsClockwise, Warning, Clock, ArrowRight, ArrowCounterClockwise,
   } from 'phosphor-svelte';
   import { api, refreshCourses } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
@@ -20,6 +20,7 @@
     lab: { icon: Flask, label: 'Lab' },
     quiz: { icon: ListChecks, label: 'Quiz' },
     exam: { icon: Exam, label: 'Exam' },
+    review: { icon: ArrowCounterClockwise, label: 'Review' },
   };
 
   async function load() {

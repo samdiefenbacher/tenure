@@ -8,6 +8,7 @@ syllabus (lessons, labs, quizzes, a midterm and a final) and writes every lesson
 - **Coding interview prep.** A server-side runner for Python, JavaScript, Go, C++ and Java with visible and hidden tests. Generated tests are verified against a reference solution before you see them.
 - **Code Lab and Math Lab.** Generate problems on any topic and difficulty, and keep a solved history.
 - **Tutor chat.** Streaming chat with Claude or GPT. Inside a lesson it already knows what you're studying. Any conversation can be turned into a course.
+- **Courses that build on themselves.** Each lesson records a *digest* of what it actually taught (concepts, notation, examples). Later lessons are written from those digests plus the full syllabus, so they reuse your notation and build on specific examples. Quizzes and exams first write any lessons they cover and then test what was actually taught. Your quiz and exam misses feed into later items, and a failed assessment can spawn a targeted **review lesson**. "Write all" goes strictly in order.
 - **Progress tracking.** Course progress ring, per-module bars, quiz averages, streaks and an activity heatmap.
 
 ## Stack
@@ -42,6 +43,10 @@ For frontend hot reload, run `npm run dev` in `web/` (port 5173, proxies `/api` 
 | `CLAUDE_MODEL` / `OPENAI_MODEL` | Model overrides (also editable in Settings) |
 
 Keys saved in **Settings** are stored in Postgres and take precedence over the environment variables.
+
+## Tests
+
+`LMS_TEST_DATABASE_URL=postgres://lms:lms@localhost:5432/lms?sslmode=disable go test ./...` runs an integration test of the curriculum context (digests, performance, review insertion) against a real Postgres.
 
 ## Code runner security
 

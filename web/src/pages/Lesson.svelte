@@ -3,7 +3,7 @@
   import { ArrowUUpLeft, ArrowsClockwise, CaretLeft, CaretRight, ChatCircle, CheckCircle, CircleNotch, Clock, ClockCounterClockwise, MagicWand, Warning } from 'phosphor-svelte';
   import { api, refreshCourses } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
-  import { link } from '../lib/router.svelte.js';
+  import { link, navigate } from '../lib/router.svelte.js';
   import ProgressTracker from '../components/ProgressTracker.svelte';
   import Blocks from '../components/blocks/Blocks.svelte';
 
@@ -26,7 +26,7 @@
     return () => main?.removeEventListener('scroll', onScroll);
   });
 
-  const KIND_LABEL = { lesson: 'Lesson', lab: 'Lab', quiz: 'Quiz', exam: 'Exam' };
+  const KIND_LABEL = { lesson: 'Lesson', lab: 'Lab', quiz: 'Quiz', exam: 'Exam', review: 'Review' };
   const phases = ['Reviewing the syllabus', 'Building intuition', 'Writing worked examples', 'Designing practice problems', 'Checking the answer key', 'Verifying test cases'];
   const assessment = $derived(lesson && (lesson.kind === 'quiz' || lesson.kind === 'exam'));
 
@@ -118,6 +118,16 @@
     }
   }
 
+  async function review() {
+    try {
+      const r = await api.post(`/api/lessons/${id}/review`, { provider: app.provider });
+      refreshCourses();
+      navigate(`/lessons/${r.id}`);
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
   async function onsolved() {
     if (lesson.kind === 'lab' && lesson.progress !== 'completed') {
       const codeBlocks = content?.blocks?.filter((b) => b.type === 'code').length ?? 0;
@@ -165,7 +175,7 @@
           <div class="skeleton h-4 w-4/5"></div>
           <div class="skeleton mt-6 h-28"></div>
         </div>
-        <p class="mt-6 text-xs text-[var(--faint)]">Full lessons take 1–3 minutes. You can leave — it keeps writing in the background.</p>
+        <p class="mt-6 text-xs text-[var(--faint)]">{assessment ? 'Any lessons this covers are written first, so every question matches what was actually taught. This can take a while for exams.' : 'Full lessons take 1–3 minutes.'} You can leave — it keeps writing in the background.</p>
       </div>
     {:else if lesson.genStatus === 'error'}
       <div class="glass mt-8 p-8 text-center">
@@ -177,7 +187,7 @@
     {:else if content}
       <article class="mt-8">
         {#key lesson.id}
-          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} />
+          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} onreview={review} />
         {/key}
       </article>
 

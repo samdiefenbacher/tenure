@@ -1,7 +1,7 @@
 <script>
   // ⌘K / Ctrl+K: jump to any page, course or lesson.
   import { tick } from 'svelte';
-  import { MagnifyingGlass, SquaresFour, Plus, ChatCircle, Code, Sigma, GearSix, BookOpen, Flask, ListChecks, Exam, ArrowElbowDownLeft } from 'phosphor-svelte';
+  import { MagnifyingGlass, SquaresFour, Plus, ChatCircle, Code, Sigma, GearSix, BookOpen, Flask, ListChecks, Exam, ArrowElbowDownLeft, ArrowCounterClockwise } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app } from '../lib/state.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
@@ -20,7 +20,7 @@
     { label: 'Math Lab', href: '/math', icon: Sigma, group: 'Go to' },
     { label: 'Settings', href: '/settings', icon: GearSix, group: 'Go to' },
   ];
-  const KIND_ICON = { lesson: BookOpen, lab: Flask, quiz: ListChecks, exam: Exam };
+  const KIND_ICON = { lesson: BookOpen, lab: Flask, quiz: ListChecks, exam: Exam, review: ArrowCounterClockwise };
 
   async function show() {
     open = true;

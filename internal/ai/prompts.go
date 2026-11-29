@@ -65,30 +65,74 @@ Structure rules:
 - Lesson summaries must be specific enough that each lesson can later be written independently without overlap.`, request, level, modules)
 }
 
-func LessonPrompt(courseTitle, courseDesc, level, outline, moduleTitle, kind, title, summary string, minutes int) string {
+// LessonInput is everything the generator knows when it writes one course item.
+type LessonInput struct {
+	CourseTitle, CourseDesc, Level string
+	Outline                        string // full syllabus: every module and item with its planned scope
+	ModuleTitle, Kind, Title       string
+	Summary                        string
+	Minutes                        int
+	Prior                          string // digests of what earlier items actually taught, in course order
+	Performance                    string // Sam's quiz/exam results and missed questions so far
+}
+
+const digestSpec = `Also include a top-level "digest" string (markdown bullets, at most ~180 words) recording what this item ACTUALLY covers:
+concepts and definitions introduced, notation and naming conventions adopted (exact symbols), the worked examples used (one line each),
+and the skills the student should now have. Later lessons and exams are written from this digest alone, so be precise and complete.`
+
+func LessonPrompt(in LessonInput) string {
 	var req string
-	switch kind {
+	switch in.Kind {
 	case "quiz":
-		req = `This is a MODULE QUIZ. Write a one-paragraph markdown intro, then 8-12 graded questions covering the whole module:
-a mix of mcq, math (when quantitative), short and — for programming subjects — one small code question. Every question needs an explanation or solution.`
+		req = `This is a MODULE QUIZ. Write a one-paragraph markdown intro, then 8-12 graded questions covering this module:
+a mix of mcq, math (when quantitative), short and — for programming subjects — one small code question. Every question needs an explanation or solution.
+Ground every question in what the module's lessons actually taught (see "What earlier items actually taught"): use their notation, terminology and
+level, and weight questions toward what those lessons emphasized. Do not test material the lessons never covered.`
 	case "exam":
 		req = `This is an EXAM. It covers every module before it in the outline (a midterm covers the first half, the final covers everything).
 Write a short markdown intro with instructions, then 15-25 graded questions of increasing difficulty: mcq, math (when quantitative),
-short (multi-part reasoning, proofs or essays), and for programming subjects 2-3 code questions. University-exam rigor.`
+short (multi-part reasoning, proofs or essays), and for programming subjects 2-3 code questions. University-exam rigor.
+Ground every question in what the earlier items actually taught (see "What earlier items actually taught"), using their notation and terminology,
+and cover the scope proportionally to what the lessons emphasized. Do not test material that was never taught.`
 	case "lab":
 		req = `This is a LAB. Write a brief markdown briefing that connects to the theory, then 2-4 hands-on problems of increasing difficulty.
 For programming / CS subjects use "code" blocks (interview-quality problems with thorough tests). For math / science use "math" and
-"short" blocks forming a problem set. For other subjects use applied "short" exercises and case analyses. Finish with a callout on common mistakes.`
+"short" blocks forming a problem set. For other subjects use applied "short" exercises and case analyses. Finish with a callout on common mistakes.
+Build on the specific concepts, notation and examples the earlier lessons used.`
+	case "review":
+		req = fmt.Sprintf(`This is a TARGETED REVIEW LESSON (~%d minutes) written because Sam struggled on an assessment. The scope lists the questions
+Sam missed. Diagnose the likely misconception behind each miss, re-explain those ideas from a different angle than the original lessons
+(new intuition, new worked examples, contrasting correct and incorrect reasoning), and embed 4-8 fresh practice checks that target exactly
+those weak points. Do not re-ask the same questions. End with keyTakeaways.`, in.Minutes)
 	default:
 		req = fmt.Sprintf(`This is a LESSON (~%d minutes of study). Teach it thoroughly: motivation, intuition, formal treatment, 2+ fully worked
 examples, and common pitfalls, using several markdown blocks with callouts between them. Embed 3-6 practice checks (mcq / math / short / code
-as fits the subject) right after the ideas they test, not all at the end. End with a flashcards block of 5-10 cards and keyTakeaways.`, minutes)
+as fits the subject) right after the ideas they test, not all at the end. End with a flashcards block of 5-10 cards and keyTakeaways.
+Stay consistent with the notation, terminology and examples earlier lessons established; build on them explicitly ("recall from…")
+rather than re-teaching, and set up what later items in the outline will need.`, in.Minutes)
 	}
+
+	prior := in.Prior
+	if prior == "" {
+		prior = "(Nothing has been written before this item yet.)"
+	}
+	perf := ""
+	if in.Performance != "" {
+		perf = `
+
+How Sam has performed so far (use this to adapt: briefly reinforce weak areas where they connect to this item, and for quizzes/exams
+include a few questions that re-test those weak spots from a new angle):
+` + in.Performance
+	}
+
 	return fmt.Sprintf(`Write the full content for one item of the course "%s" (%s level).
 Course description: %s
 
-Full course outline (for context — do not re-teach other items, but you may reference them):
+Full course outline — every item with its planned scope, past and future (do not re-teach other items, but you may reference them):
 %s
+
+What earlier items actually taught (their digests, in course order):
+%s%s
 
 Write this item:
 - Module: %s
@@ -98,7 +142,9 @@ Write this item:
 
 %s
 
-%s`, courseTitle, level, courseDesc, outline, moduleTitle, title, kind, summary, req, BlockSchema)
+%s
+
+%s`, in.CourseTitle, in.Level, in.CourseDesc, in.Outline, prior, perf, in.ModuleTitle, in.Title, in.Kind, in.Summary, req, digestSpec, BlockSchema)
 }
 
 func PracticePrompt(kind, topic, difficulty string, avoid []string) string {

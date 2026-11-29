@@ -164,27 +164,6 @@ func (s *Server) handleGenerateAll(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, ok)
 }
 
-// generateAll writes every pending lesson, a few at a time.
-func (s *Server) generateAll(courseID int64, provider string) {
-	ids, err := s.store.PendingLessonIDs(context.Background(), courseID)
-	if err != nil {
-		log.Printf("pending lessons: %v", err)
-		return
-	}
-	sem := make(chan struct{}, 3)
-	for _, id := range ids {
-		claimed, err := s.store.ClaimLessonGeneration(context.Background(), id, false)
-		if err != nil || !claimed {
-			continue
-		}
-		sem <- struct{}{}
-		go func(id int64) {
-			defer func() { <-sem }()
-			s.generateLesson(id, provider)
-		}(id)
-	}
-}
-
 func (s *Server) handleExtendCourse(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Prompt   string `json:"prompt"`
@@ -281,44 +260,6 @@ func (s *Server) handleGenerateLesson(w http.ResponseWriter, r *http.Request) {
 		go s.generateLesson(id, body.Provider)
 	}
 	writeJSON(w, 202, map[string]bool{"started": claimed})
-}
-
-func (s *Server) generateLesson(id int64, provider string) {
-	release := s.acquire()
-	defer release()
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
-	defer cancel()
-	err := func() error {
-		lc, err := s.store.GetLessonContext(ctx, id)
-		if err != nil {
-			return err
-		}
-		if provider == "" {
-			provider = lc.Course.Provider
-		}
-		p, err := s.ai.Get(provider)
-		if err != nil {
-			return err
-		}
-		prompt := ai.LessonPrompt(lc.Course.Title, lc.Course.Description, lc.Course.Level, outlineText(&lc.Course),
-			lc.Module.Title, lc.Lesson.Kind, lc.Lesson.Title, lc.Lesson.Summary, lc.Lesson.Minutes)
-		var content map[string]any
-		if err := ai.CompleteJSON(ctx, p, ai.TeacherSystem, prompt, 64000, &content); err != nil {
-			return err
-		}
-		blocks, _ := content["blocks"].([]any)
-		if len(blocks) == 0 {
-			return errors.New("the model returned no content blocks")
-		}
-		finalizeBlocks(ctx, blocks)
-		content["generatedBy"] = p.Name() + ":" + p.Model()
-		raw, _ := json.Marshal(content)
-		return s.store.SetLessonContent(ctx, id, raw)
-	}()
-	if err != nil {
-		log.Printf("lesson %d generation failed: %v", id, err)
-		s.store.SetLessonGenError(context.Background(), id, err.Error())
-	}
 }
 
 // finalizeBlocks assigns missing question ids and verifies code tests against the reference solution.

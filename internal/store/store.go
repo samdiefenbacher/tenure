@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -301,7 +302,7 @@ func (s *Store) AppendOutline(ctx context.Context, courseID int64, mods []Outlin
 
 func normalizeKind(k string) string {
 	switch k {
-	case "lesson", "lab", "quiz", "exam":
+	case "lesson", "lab", "quiz", "exam", "review":
 		return k
 	case "coding", "code", "practice":
 		return "lab"
@@ -339,9 +340,87 @@ func (s *Store) ClaimLessonGeneration(ctx context.Context, id int64, force bool)
 	return tag.RowsAffected() == 1, err
 }
 
-func (s *Store) SetLessonContent(ctx context.Context, id int64, content []byte) error {
-	_, err := s.db.Exec(ctx, `UPDATE lessons SET content=$2, gen_status='ready', gen_error='' WHERE id=$1`, id, content)
+func (s *Store) SetLessonContent(ctx context.Context, id int64, content []byte, digest string) error {
+	_, err := s.db.Exec(ctx, `UPDATE lessons SET content=$2, digest=$3, gen_status='ready', gen_error='' WHERE id=$1`, id, content, digest)
 	return err
+}
+
+// LessonDigests returns the digest of every written lesson in a course, falling back to its keyTakeaways.
+func (s *Store) LessonDigests(ctx context.Context, courseID int64) (map[int64]string, error) {
+	rows, err := s.db.Query(ctx, `SELECT id, digest, COALESCE(content->'keyTakeaways', '[]'::jsonb) FROM lessons WHERE course_id=$1 AND gen_status='ready'`, courseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]string{}
+	for rows.Next() {
+		var id int64
+		var digest string
+		var takeaways []string
+		if err := rows.Scan(&id, &digest, &takeaways); err != nil {
+			return nil, err
+		}
+		if digest == "" && len(takeaways) > 0 {
+			digest = "- " + strings.Join(takeaways, "\n- ")
+		}
+		out[id] = digest
+	}
+	return out, rows.Err()
+}
+
+// CourseAttempt is one graded quiz/exam attempt with the lesson content needed to explain misses.
+type CourseAttempt struct {
+	LessonID  int64
+	Title     string
+	Kind      string
+	Content   json.RawMessage
+	Score     float64
+	MaxScore  float64
+	Answers   json.RawMessage
+	CreatedAt time.Time
+}
+
+func (s *Store) CourseAttempts(ctx context.Context, courseID int64, limit int) ([]CourseAttempt, error) {
+	rows, err := s.db.Query(ctx, `SELECT l.id, l.title, l.kind, l.content, a.score, a.max_score, a.answers, a.created_at
+		FROM attempts a JOIN lessons l ON l.id=a.lesson_id WHERE l.course_id=$1 ORDER BY a.created_at DESC LIMIT $2`, courseID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []CourseAttempt
+	for rows.Next() {
+		var a CourseAttempt
+		var content, answers []byte
+		if err := rows.Scan(&a.LessonID, &a.Title, &a.Kind, &content, &a.Score, &a.MaxScore, &answers, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		a.Content, a.Answers = content, answers
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// InsertLessonAfter adds a pending lesson directly after another one in the same module.
+func (s *Store) InsertLessonAfter(ctx context.Context, afterID int64, title, kind, summary string, minutes int) (int64, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+	var moduleID, courseID int64
+	var pos int
+	if err := tx.QueryRow(ctx, `SELECT module_id, course_id, position FROM lessons WHERE id=$1`, afterID).Scan(&moduleID, &courseID, &pos); err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE lessons SET position=position+1 WHERE module_id=$1 AND position>$2`, moduleID, pos); err != nil {
+		return 0, err
+	}
+	var id int64
+	if err := tx.QueryRow(ctx, `INSERT INTO lessons(module_id, course_id, position, title, kind, summary, minutes) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+		moduleID, courseID, pos+1, title, normalizeKind(kind), summary, minutes).Scan(&id); err != nil {
+		return 0, err
+	}
+	return id, tx.Commit(ctx)
 }
 
 func (s *Store) SetLessonGenError(ctx context.Context, id int64, msg string) error {
