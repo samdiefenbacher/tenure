@@ -1,0 +1,61 @@
+# Sam's LMS
+
+A personal learning platform that rivals college courses: tell it what you want to learn and Claude or Codex/GPT designs a full
+syllabus (lessons, labs, quizzes, a midterm and a final) and writes every lesson on demand.
+
+- **Courses from a prompt.** Outline first, then each lesson is written the first time you open it, or all at once in the background.
+- **Real practice.** Inline checks in every lesson, math answers checked for *symbolic equivalence*, free-response answers graded by AI against a rubric.
+- **Coding interview prep.** A server-side runner for Python, JavaScript, Go, C++ and Java with visible and hidden tests. Generated tests are verified against a reference solution before you see them.
+- **Code Lab and Math Lab.** Generate problems on any topic and difficulty, and keep a solved history.
+- **Tutor chat.** Streaming chat with Claude or GPT. Inside a lesson it already knows what you're studying. Any conversation can be turned into a course.
+- **Progress tracking.** Course progress ring, per-module bars, quiz averages, streaks and an activity heatmap.
+
+## Stack
+
+| Layer | Tech |
+| --- | --- |
+| Server | Go 1.25, chi, pgx, single binary with the frontend embedded |
+| Database | Postgres (migrations run automatically on boot) |
+| Frontend | Svelte 5 + Vite + Tailwind v4, WebGL aurora background, CodeMirror 6, MathLive, KaTeX, math.js |
+| AI | Anthropic Go SDK (`claude-opus-5-5` by default) and the OpenAI Responses API (`gpt-5` by default) |
+| Deploy | Railway: Dockerfile build + Railway Postgres |
+
+## Run locally
+
+```bash
+docker compose up -d              # Postgres on :5432
+cd web && npm install && npm run build && cd ..
+go run .                          # http://localhost:8080
+```
+
+For frontend hot reload, run `npm run dev` in `web/` (port 5173, proxies `/api` to :8080).
+
+## Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string (Railway sets this through a reference variable) |
+| `APP_PASSWORD` | Password for the login screen. **Set this in production.** |
+| `SESSION_SECRET` | Optional HMAC secret for session cookies (derived from the password if unset) |
+| `ANTHROPIC_API_KEY` | Claude API key (or paste it in Settings) |
+| `OPENAI_API_KEY` | OpenAI key for Codex/GPT (or paste it in Settings) |
+| `CLAUDE_MODEL` / `OPENAI_MODEL` | Model overrides (also editable in Settings) |
+
+Keys saved in **Settings** are stored in Postgres and take precedence over the environment variables.
+
+## Code runner security
+
+In the container the server runs as root and runs every submission as `nobody`. Each submission gets a scrubbed environment (no API keys, no
+`DATABASE_URL`), CPU/process/file-size rlimits, a wall-clock timeout and a throwaway directory. That's appropriate for a single-user,
+password-protected app. It is **not** a hardened multi-tenant sandbox, and submissions still have network access.
+
+## Layout
+
+```
+main.go                  entrypoint and config
+internal/store           Postgres schema and queries
+internal/ai              Claude + OpenAI providers, prompts and the content block schema
+internal/runner          compile/run/test for 5 languages
+internal/server          HTTP API, course/lesson generation, chat SSE, seed course
+web/                     Svelte app (embedded into the binary from web/dist)
+```

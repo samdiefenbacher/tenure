@@ -1,0 +1,212 @@
+<script>
+  import { onDestroy } from 'svelte';
+  import { ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, RefreshCw, MessageSquare, Clock, TriangleAlert, Wand2, History, Undo2 } from '@lucide/svelte';
+  import { api, refreshCourses } from '../lib/api.js';
+  import { app, toast } from '../lib/state.svelte.js';
+  import { link } from '../lib/router.svelte.js';
+  import ProgressTracker from '../components/ProgressTracker.svelte';
+  import Blocks from '../components/blocks/Blocks.svelte';
+
+  let { id, oncourse } = $props();
+  let lesson = $state(null);
+  let course = $state(null);
+  let attempts = $state([]);
+  let error = $state('');
+  let timer;
+  let phase = $state(0);
+
+  const KIND_LABEL = { lesson: 'Lesson', lab: 'Lab', quiz: 'Quiz', exam: 'Exam' };
+  const phases = ['Reviewing the syllabus', 'Building intuition', 'Writing worked examples', 'Designing practice problems', 'Checking the answer key', 'Verifying test cases'];
+  const assessment = $derived(lesson && (lesson.kind === 'quiz' || lesson.kind === 'exam'));
+
+  async function loadCourse(courseId) {
+    course = await api.get(`/api/courses/${courseId}`);
+    app.hue = course.hue;
+    oncourse?.(course);
+  }
+
+  async function load(first = false) {
+    clearTimeout(timer);
+    try {
+      const l = await api.get(`/api/lessons/${id}`);
+      if (l.id !== +id) return;
+      lesson = l;
+      error = '';
+      if (l.genStatus === 'pending') {
+        await api.post(`/api/lessons/${id}/generate`, { provider: app.provider });
+        lesson.genStatus = 'generating';
+      }
+      if (lesson.genStatus === 'generating') {
+        timer = setTimeout(() => load(), 2500);
+      } else if (lesson.genStatus === 'ready' && assessment) {
+        attempts = await api.get(`/api/lessons/${id}/attempts`);
+      }
+      if (first || lesson.genStatus === 'ready') loadCourse(l.courseId);
+    } catch (e) {
+      error = e.message;
+    }
+  }
+
+  $effect(() => {
+    id;
+    lesson = null;
+    attempts = [];
+    load(true);
+  });
+  const phaseTimer = setInterval(() => (phase = (phase + 1) % phases.length), 3500);
+  onDestroy(() => {
+    clearTimeout(timer);
+    clearInterval(phaseTimer);
+  });
+
+  const flat = $derived(course ? course.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m }))) : []);
+  const idx = $derived(flat.findIndex((l) => l.id === +id));
+  const prev = $derived(idx > 0 ? flat[idx - 1] : null);
+  const next = $derived(idx >= 0 && idx < flat.length - 1 ? flat[idx + 1] : null);
+  const moduleNo = $derived(course && lesson ? course.modules.findIndex((m) => m.id === lesson.moduleId) + 1 : 0);
+  const content = $derived.by(() => {
+    if (!lesson?.content) return null;
+    try {
+      return typeof lesson.content === 'string' ? JSON.parse(lesson.content) : lesson.content;
+    } catch {
+      return null;
+    }
+  });
+
+  async function setProgress(status) {
+    await api.post(`/api/lessons/${id}/progress`, { status });
+    lesson.progress = status === 'reset' ? '' : status;
+    if (status === 'completed') toast('Nice — lesson complete.', 'success');
+    loadCourse(lesson.courseId);
+    refreshCourses();
+  }
+
+  async function regenerate() {
+    if (!window.confirm('Rewrite this lesson from scratch? Your progress is kept.')) return;
+    await api.post(`/api/lessons/${id}/generate`, { force: true, provider: app.provider });
+    lesson.genStatus = 'generating';
+    timer = setTimeout(() => load(), 2500);
+  }
+
+  async function retryGen() {
+    await api.post(`/api/lessons/${id}/generate`, { provider: app.provider });
+    lesson.genStatus = 'generating';
+    timer = setTimeout(() => load(), 2500);
+  }
+
+  async function submitted(a) {
+    try {
+      await api.post(`/api/lessons/${id}/attempts`, a);
+      attempts = await api.get(`/api/lessons/${id}/attempts`);
+      const pct = a.maxScore ? (a.score / a.maxScore) * 100 : 0;
+      if (pct >= 70) lesson.progress = 'completed';
+      loadCourse(lesson.courseId);
+      refreshCourses();
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  async function onsolved() {
+    if (lesson.kind === 'lab' && lesson.progress !== 'completed') {
+      const codeBlocks = content?.blocks?.filter((b) => b.type === 'code').length ?? 0;
+      if (codeBlocks === 1) setProgress('completed');
+    }
+  }
+</script>
+
+<div class="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+  {#if course}<div class="rise mb-6"><ProgressTracker {course} compact currentLessonId={+id} /></div>{/if}
+
+  {#if error}
+    <div class="p-10 text-center text-[var(--bad)]">{error}</div>
+  {:else if !lesson}
+    <div class="space-y-4"><div class="skeleton h-10 w-3/4"></div><div class="skeleton h-64"></div></div>
+  {:else}
+    <header class="rise">
+      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--faint)]">
+        {#if course}<a href="/courses/{course.id}" use:link class="hover:text-white">{course.title}</a><span>/</span>{/if}
+        <span>Module {moduleNo}</span>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <span class="chip chip-accent">{KIND_LABEL[lesson.kind] ?? 'Lesson'}</span>
+        <span class="chip"><Clock size={11} /> {lesson.minutes} min</span>
+        {#if lesson.progress === 'completed'}<span class="chip text-emerald-300"><CircleCheck size={11} /> Completed</span>{/if}
+        {#if lesson.bestScore != null}<span class="chip">Best {Math.round(lesson.bestScore)}%</span>{/if}
+      </div>
+      <h1 class="mt-3 font-display text-3xl font-bold leading-tight sm:text-[2.6rem]">{lesson.title}</h1>
+      <p class="mt-2 text-[var(--muted)]">{lesson.summary}</p>
+    </header>
+
+    {#if lesson.genStatus === 'generating' || lesson.genStatus === 'pending'}
+      <div class="glass glow-border mt-8 overflow-hidden p-8 text-center">
+        <div class="pulse-glow mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]">
+          <Wand2 size={26} class="text-black" />
+        </div>
+        <div class="mt-5 font-display text-xl font-semibold">Writing this {KIND_LABEL[lesson.kind]?.toLowerCase() ?? 'lesson'}…</div>
+        {#key phase}<div class="rise mt-2 text-sm text-[var(--accent)]">{phases[phase]}</div>{/key}
+        <div class="mx-auto mt-8 max-w-xl space-y-3 text-left">
+          <div class="skeleton h-5 w-2/3"></div>
+          <div class="skeleton h-4"></div>
+          <div class="skeleton h-4 w-11/12"></div>
+          <div class="skeleton h-4 w-4/5"></div>
+          <div class="skeleton mt-6 h-28"></div>
+        </div>
+        <p class="mt-6 text-xs text-[var(--faint)]">Full lessons take 1–3 minutes. You can leave — it keeps writing in the background.</p>
+      </div>
+    {:else if lesson.genStatus === 'error'}
+      <div class="glass mt-8 p-8 text-center">
+        <TriangleAlert size={30} class="mx-auto text-[var(--bad)]" />
+        <div class="mt-3 font-semibold">Generation failed</div>
+        <div class="mt-1 break-words text-sm text-[var(--muted)]">{lesson.genError}</div>
+        <button class="btn btn-primary mt-5" onclick={retryGen}><RefreshCw size={15} /> Try again</button>
+      </div>
+    {:else if content}
+      <article class="mt-8">
+        {#key lesson.id}
+          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} />
+        {/key}
+      </article>
+
+      {#if assessment && attempts.length}
+        <section class="glass mt-8 p-5">
+          <div class="mb-3 flex items-center gap-2"><History size={15} class="text-[var(--muted)]" /><span class="label">Attempt history</span></div>
+          <div class="flex flex-wrap gap-2">
+            {#each attempts as a}
+              {@const p = a.maxScore ? (a.score / a.maxScore) * 100 : 0}
+              <span class="chip {p >= 70 ? 'text-emerald-300' : 'text-amber-300'}" title={new Date(a.createdAt).toLocaleString()}>{Math.round(p)}%</span>
+            {/each}
+          </div>
+        </section>
+      {/if}
+
+      <footer class="mt-10 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-6">
+        {#if !assessment}
+          {#if lesson.progress === 'completed'}
+            <button class="btn" onclick={() => setProgress('reset')}><Undo2 size={15} /> Mark incomplete</button>
+          {:else}
+            <button class="btn btn-primary" onclick={() => setProgress('completed')}><CircleCheck size={16} /> Mark complete</button>
+          {/if}
+        {/if}
+        <button class="btn btn-ghost btn-sm" onclick={() => (app.tutor.open = true)}><MessageSquare size={14} /> Ask tutor</button>
+        <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={regenerate}><RefreshCw size={14} /> Regenerate</button>
+        {#if content.generatedBy}<span class="ml-auto text-[11px] text-[var(--faint)]">written by {content.generatedBy}</span>{/if}
+      </footer>
+    {/if}
+
+    <nav class="mt-8 grid gap-3 sm:grid-cols-2">
+      {#if prev}
+        <a href="/lessons/{prev.id}" use:link class="glass group flex items-center gap-3 p-4 transition-colors hover:bg-white/[0.05]">
+          <ChevronLeft size={18} class="text-[var(--faint)] transition-transform group-hover:-translate-x-1" />
+          <div class="min-w-0"><div class="label">Previous</div><div class="truncate text-sm font-medium">{prev.title}</div></div>
+        </a>
+      {:else}<div></div>{/if}
+      {#if next}
+        <a href="/lessons/{next.id}" use:link class="glass group flex items-center justify-end gap-3 p-4 text-right transition-colors hover:bg-white/[0.05]">
+          <div class="min-w-0"><div class="label">Next</div><div class="truncate text-sm font-medium">{next.title}</div></div>
+          <ChevronRight size={18} class="text-[var(--accent)] transition-transform group-hover:translate-x-1" />
+        </a>
+      {/if}
+    </nav>
+  {/if}
+</div>
