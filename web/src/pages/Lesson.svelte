@@ -1,6 +1,6 @@
 <script>
   import { onDestroy, onMount } from 'svelte';
-  import { ArrowUUpLeft, ArrowsClockwise, CaretLeft, CaretRight, ChatCircle, CheckCircle, CircleNotch, Clock, ClockCounterClockwise, MagicWand, Warning } from 'phosphor-svelte';
+  import { ArrowUUpLeft, ArrowsClockwise, CaretLeft, CaretRight, ChatCircle, CheckCircle, CircleNotch, Clock, MagicWand, Warning } from 'phosphor-svelte';
   import { api, refreshCourses } from '../lib/api.js';
   import { app, toast } from '../lib/state.svelte.js';
   import { link, navigate } from '../lib/router.svelte.js';
@@ -46,6 +46,7 @@
   const KIND_LABEL = { lesson: 'Lesson', lab: 'Lab', quiz: 'Quiz', exam: 'Exam', review: 'Review' };
   const phases = ['Reviewing the syllabus', 'Building intuition', 'Writing worked examples', 'Designing practice problems', 'Checking the answer key', 'Verifying test cases'];
   const assessment = $derived(lesson && (lesson.kind === 'quiz' || lesson.kind === 'exam'));
+  const graded = $derived(attempts.length ? attempts[attempts.length - 1] : null); // oldest attempt = the graded one
   const gradedScore = $derived(course?.grade?.items?.find((it) => it.lessonId === lesson?.id)?.score ?? null);
 
   async function loadCourse(courseId) {
@@ -209,32 +210,22 @@
     {:else if content}
       {#if assessment}
         <div class="mt-6 rounded-xl border border-[var(--border)] px-4 py-3 text-sm {attempts.length ? 'text-[var(--muted)]' : ''}">
-          {#if attempts.length}
-            Retake: practice only. Your graded score stays at
-            <span class="tabular-nums text-[var(--text)]">{gradedScore != null ? `${Math.round(gradedScore)}%` : '—'}</span> (first attempt).
+          {#if graded}
+            Submitted {new Date(graded.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · graded
+            <span class="tabular-nums text-[var(--text)]">{Math.round(gradedScore ?? (graded.maxScore ? (graded.score / graded.maxScore) * 100 : 0))}%</span>.
+            This {lesson.kind} is closed, and your answers are shown below.
           {:else}
-            <span class="font-medium">Graded {lesson.kind}.</span> <span class="text-[var(--muted)]">Your first submission counts toward your course grade and GPA. Retakes afterwards are practice.</span>
+            <span class="font-medium">Graded {lesson.kind}.</span> <span class="text-[var(--muted)]">You get one submission, and it counts toward your course grade and GPA. Answer everything before you submit.</span>
           {/if}
         </div>
       {/if}
       <article class="mt-8">
         {#key lesson.id}
           {#if lessonEl}<LessonRail root={lessonEl} lessonId={lesson.id} initialRead={lesson.readPct} resume={lesson.resume} completed={lesson.progress === 'completed'} />{/if}
-          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} onreview={review} {threads} {onthread} {notes} {onnotes} />
+          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} submission={graded} onsubmitted={submitted} {onsolved} onreview={review} {threads} {onthread} {notes} {onnotes} />
         {/key}
       </article>
 
-      {#if assessment && attempts.length}
-        <section class="glass mt-8 p-5">
-          <div class="mb-3 flex items-center gap-2"><ClockCounterClockwise size={15} class="text-[var(--muted)]" /><span class="label">Attempt history</span></div>
-          <div class="flex flex-wrap gap-2">
-            {#each attempts as a, i}
-              {@const p = a.maxScore ? (a.score / a.maxScore) * 100 : 0}
-              <span class="chip {p >= 70 ? 'text-emerald-300' : 'text-amber-300'}" title={new Date(a.createdAt).toLocaleString()}>{Math.round(p)}%{#if i === attempts.length - 1 && attempts.length < 20}<span class="ml-1 text-[var(--faint)]">graded</span>{/if}</span>
-            {/each}
-          </div>
-        </section>
-      {/if}
 
       <footer class="mt-10 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-6">
         {#if !assessment}
@@ -245,7 +236,7 @@
           {/if}
         {/if}
         <button class="btn btn-ghost btn-sm" onclick={() => (app.tutor.open = true)}><ChatCircle size={14} /> Ask tutor</button>
-        <button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={regenerate}><ArrowsClockwise size={14} /> Regenerate</button>
+        {#if !graded}<button class="btn btn-ghost btn-sm text-[var(--muted)]" onclick={regenerate}><ArrowsClockwise size={14} /> Regenerate</button>{/if}
         {#if content.generatedBy}<span class="ml-auto text-[11px] text-[var(--faint)]">written by {content.generatedBy}</span>{/if}
       </footer>
     {/if}

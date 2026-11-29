@@ -76,7 +76,7 @@
       report = await api.post('/api/run/tests', { ...ctx, blockId: block.id, language: lang, code });
       const total = report.total || 1;
       const score = (points * report.passed) / total;
-      result = { correct: report.passed === report.total, score, points };
+      result = { correct: report.passed === report.total, score, points, report: { passed: report.passed, total: report.total, cases: report.cases, compileError: report.compileError } };
       if (result.correct) onsolved?.();
     } catch (e) {
       toast(e.message, 'error');
@@ -88,6 +88,14 @@
   }
   export function getAnswer() {
     return { language: lang, code };
+  }
+  export function restore(saved) {
+    if (saved?.answer?.code != null) {
+      if (LABELS[saved.answer.language]) lang = saved.answer.language;
+      code = saved.answer.code;
+    }
+    if (saved?.report) report = saved.report;
+    result = { correct: saved.score >= saved.points, score: saved.score, points: saved.points };
   }
 
   function askTutor() {

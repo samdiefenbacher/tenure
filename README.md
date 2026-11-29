@@ -54,7 +54,7 @@ Lessons aren't written in isolation:
 
 ### Grades, transcript and GPA
 - Each course is graded from its **quizzes (40%)**, **midterm (25%)** and **final exam (35%)**. If a course has no midterm, the other weights are scaled up.
-- **Your first attempt is the graded one.** Retakes are practice: they count toward progress, not the grade.
+- **One submission per quiz and exam.** Once it's graded, it's closed: your answers and feedback stay visible, but there's no retake and no regenerating it.
 - **Letter grades** use the standard scale (A at 93%+, A- at 90%, B+ at 87%, and so on).
 - **The grade becomes final** once every quiz and exam has been taken.
 - **GPA:** finished courses roll up into a credit-weighted 4.0 GPA. Credits scale with course length. The **Transcript** page lists every course with its grade.

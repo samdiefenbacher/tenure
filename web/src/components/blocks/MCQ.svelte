@@ -25,6 +25,10 @@
   export function getAnswer() {
     return selected;
   }
+  export function restore(saved) {
+    selected = Array.isArray(saved?.answer) ? saved.answer : [];
+    result = { correct: saved.score >= saved.points, score: saved.score, points: saved.points };
+  }
   export function reset() {
     selected = [];
     result = null;

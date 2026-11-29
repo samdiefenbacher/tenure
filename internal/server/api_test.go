@@ -197,9 +197,16 @@ func TestAPI(t *testing.T) {
 		t.Fatal("bookmark not deleted")
 	}
 
-	// Grades: first attempt counts, retakes don't; final once every assessment is taken.
-	c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 8, "maxScore": 10})
-	c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 10, "maxScore": 10})
+	// Grades: one submission per quiz/exam; final once every assessment is taken.
+	if code, _ := c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 8, "maxScore": 10}); code != 200 {
+		t.Fatalf("submit quiz: %d", code)
+	}
+	if code, _ := c.do("POST", "/api/lessons/"+itoa(quizID)+"/attempts", map[string]any{"score": 10, "maxScore": 10}); code != 409 {
+		t.Fatalf("second quiz submission should be rejected, got %d", code)
+	}
+	if code, _ := c.do("POST", "/api/lessons/"+itoa(quizID)+"/generate", map[string]any{"force": true}); code != 409 {
+		t.Fatalf("regenerating a submitted quiz should be rejected, got %d", code)
+	}
 	_, cr := c.do("GET", "/api/courses/"+itoa(id), nil)
 	g := cr["grade"].(map[string]any)
 	if g["final"] != false || g["percent"] != 80.0 || g["letter"] != "B-" {

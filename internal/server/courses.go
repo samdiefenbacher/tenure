@@ -265,6 +265,13 @@ func (s *Server) handleGenerateLesson(w http.ResponseWriter, r *http.Request) {
 	}
 	json.NewDecoder(r.Body).Decode(&body)
 	id := idParam(r)
+	if body.Force {
+		// A submitted quiz/exam is part of the grade record; its questions stay as they were.
+		if prev, err := s.store.ListAttempts(r.Context(), id); err == nil && len(prev) > 0 {
+			writeErr(w, 409, "this has already been submitted and graded, so it can't be regenerated")
+			return
+		}
+	}
 	claimed, err := s.store.ClaimLessonGeneration(r.Context(), id, body.Force)
 	if err != nil {
 		serverErr(w, err)
@@ -456,6 +463,23 @@ func (s *Server) handleAttempt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.LessonID = idParam(r)
+	l, err := s.store.GetLesson(r.Context(), a.LessonID)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	// Quizzes and exams are graded on a single submission.
+	if l.Kind == "quiz" || l.Kind == "exam" {
+		prev, err := s.store.ListAttempts(r.Context(), a.LessonID)
+		if err != nil {
+			serverErr(w, err)
+			return
+		}
+		if len(prev) > 0 {
+			writeErr(w, 409, "this "+l.Kind+" has already been submitted and graded")
+			return
+		}
+	}
 	if len(a.Answers) == 0 {
 		a.Answers = json.RawMessage(`{}`)
 	}
@@ -463,7 +487,7 @@ func (s *Server) handleAttempt(w http.ResponseWriter, r *http.Request) {
 		serverErr(w, err)
 		return
 	}
-	if l, err := s.store.GetLesson(r.Context(), a.LessonID); err == nil {
+	{
 		pct := 0.0
 		if a.MaxScore > 0 {
 			pct = a.Score / a.MaxScore * 100

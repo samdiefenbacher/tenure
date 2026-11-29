@@ -3,8 +3,8 @@ package store
 // Grading: every course is graded from its quizzes and exams like a university course, and the finished
 // courses roll up into a credit-weighted GPA.
 //
-//   - The FIRST attempt at each quiz or exam is the graded score. Retakes are practice: they still raise
-//     best_score and progress, but never the grade.
+//   - Each quiz or exam takes one submission (the server rejects a second), and that is the graded score.
+//     Older data may hold retakes from before that rule; only the first attempt ever counts.
 //   - Weights: quizzes 40%, midterm 25%, final 35%. A category a course doesn't have is dropped and the
 //     remaining weights are rescaled. The last exam in course order is the final; any other exam is a midterm.
 //   - While graded items are still unattempted, the course shows a current grade over what has been taken.

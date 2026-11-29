@@ -36,14 +36,11 @@
           <a href="/lessons/{it.lessonId}" use:link class="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-white/[0.04]">
             <span class="w-16 shrink-0 text-xs text-[var(--faint)]">{CATEGORY_LABEL[it.category]}</span>
             <span class="min-w-0 flex-1 truncate">{it.title}</span>
-            {#if it.best != null && it.score != null && it.best > it.score + 0.05}
-              <span class="text-xs tabular-nums text-[var(--faint)]" title="Best retake (practice, not graded)">best {Math.round(it.best)}%</span>
-            {/if}
             <span class="w-14 text-right tabular-nums {it.score == null ? 'text-[var(--faint)]' : it.score >= 70 ? '' : 'text-[var(--warn)]'}">{it.score == null ? 'not taken' : fmtPct(it.score)}</span>
           </a>
         {/each}
         <p class="mt-2 flex items-start gap-1.5 px-2 text-xs text-[var(--faint)]">
-          <GraduationCap size={14} class="mt-px shrink-0" /> Your first attempt at each quiz and exam is the graded one. Retakes are practice: they count toward progress, not the grade.
+          <GraduationCap size={14} class="mt-px shrink-0" /> Each quiz and exam takes one submission, and that's the grade.
         </p>
       </div>
     {/if}

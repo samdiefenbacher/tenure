@@ -32,6 +32,10 @@
   export function getAnswer() {
     return value;
   }
+  export function restore(saved) {
+    value = typeof saved?.answer === 'string' ? saved.answer : '';
+    result = { correct: saved.score >= saved.points * 0.9, score: saved.score, points: saved.points, feedback: saved.feedback || '' };
+  }
 </script>
 
 <QuestionShell {block} {index} {result} kind="Free response · AI graded">

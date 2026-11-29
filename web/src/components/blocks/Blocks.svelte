@@ -1,6 +1,8 @@
 <script>
-  // Renders a lesson's block list. In assessment mode (quiz/exam) questions are graded together on submit.
-  import { ArrowCounterClockwise, CircleNotch, Lightbulb, PaperPlaneRight, Trophy } from 'phosphor-svelte';
+  // Renders a lesson's block list. In assessment mode (quiz/exam) questions are graded together on submit,
+  // once: after that the submission is shown read-only (submission = the graded attempt, when reopening).
+  import { CircleNotch, Lightbulb, LockSimple, PaperPlaneRight, Trophy } from 'phosphor-svelte';
+  import { tick } from 'svelte';
   import Markdown from '../Markdown.svelte';
   import Callout from './Callout.svelte';
   import Flashcards from './Flashcards.svelte';
@@ -13,7 +15,7 @@
   import { splitSections } from '../../lib/sections.js';
 
   // threads / notes: per-section "Ask about this" threads and Sam's notes. Asking isn't offered on graded quizzes/exams.
-  let { content, ctx, assessment = false, onsubmitted, onsolved, onreview, threads = null, onthread, notes = null, onnotes } = $props();
+  let { content, ctx, assessment = false, submission = null, onsubmitted, onsolved, onreview, threads = null, onthread, notes = null, onnotes } = $props();
   let sectionEls = $state({});
   const threadFor = (anchor) => threads?.find((t) => t.anchor === anchor) ?? null;
   const notesFor = (anchor) => notes?.filter((n) => n.anchor === anchor) ?? [];
@@ -25,7 +27,21 @@
   let refs = $state({});
   let submitting = $state(false);
   let final = $state(null);
-  let attemptKey = $state(0);
+
+  // Reopening a graded quiz/exam: put the submitted answers and scores back, locked.
+  let restored = false;
+  $effect(() => {
+    if (!assessment || !submission || restored) return;
+    restored = true;
+    final = { score: submission.score, max: submission.maxScore, pct: submission.maxScore ? (submission.score / submission.maxScore) * 100 : 0 };
+    tick().then(() => {
+      const answers = submission.answers ?? {};
+      for (const [i, r] of Object.entries(refs)) {
+        if (!r) continue;
+        r.restore?.(answers[blocks[i]?.id] ?? { answer: null, score: 0, points: blocks[i]?.points ?? 1 });
+      }
+    });
+  });
 
   const questionIdx = $derived.by(() => {
     const m = {};
@@ -47,6 +63,8 @@
     for (const [i, res] of results) {
       const b = blocks[i];
       answers[b.id] = { answer: refs[i]?.getAnswer?.(), score: res?.score ?? 0, points: res?.points ?? b.points ?? 1 };
+      if (res?.feedback) answers[b.id].feedback = res.feedback;
+      if (res?.report) answers[b.id].report = res.report;
       score += res?.score ?? 0;
       max += res?.points ?? b.points ?? 1;
     }
@@ -55,16 +73,9 @@
     await onsubmitted?.({ score, maxScore: max, answers });
   }
 
-  function retake() {
-    final = null;
-    refs = {};
-    attemptKey++;
-    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' });
-  }
 </script>
 
-{#key attemptKey}
-  <div class="space-y-6">
+<div class="space-y-6">
     {#each blocks as b, i}
       <div data-block={i} data-type={b.type}>
         {#if b.type === 'markdown'}
@@ -101,7 +112,6 @@
       </div>
     {/each}
   </div>
-{/key}
 
 {#if content?.keyTakeaways?.length}
   <section class="glass mt-8 p-6" data-block={blocks.length} data-type="takeaways">
@@ -121,18 +131,17 @@
         <Ring value={final.pct} size={64} stroke={6} />
         <div class="flex-1">
           <div class="flex items-center gap-2 text-lg font-medium">
-            {#if final.pct >= 70}<Trophy size={18} class="text-amber-300" /> Passed{:else}Keep going — 70% to pass{/if}
+            {#if final.pct >= 70}<Trophy size={18} class="text-amber-300" /> Passed{:else}Not passed — 70% needed{/if}
           </div>
-          <div class="text-sm text-[var(--muted)]">{+final.score.toFixed(2)} / {final.max} points · scroll up for feedback on every question</div>
+          <div class="flex items-center gap-1.5 text-sm text-[var(--muted)]"><LockSimple size={13} /> Graded · {+final.score.toFixed(2)} / {final.max} points · feedback is on every question above</div>
         </div>
         {#if final.pct < 100 && onreview}
           <button class="btn" disabled={reviewing} onclick={async () => ((reviewing = true), await onreview(), (reviewing = false))}>
             {#if reviewing}<CircleNotch size={15} class="spin" />{:else}<Lightbulb size={15} />{/if} Review what I missed
           </button>
         {/if}
-        <button class="btn" onclick={retake}><ArrowCounterClockwise size={15} /> Retake</button>
       {:else}
-        <div class="flex-1 text-sm text-[var(--muted)]">{Object.keys(questionIdx).length} questions · {totalPoints} points · 70% to pass</div>
+        <div class="flex-1 text-sm text-[var(--muted)]">{Object.keys(questionIdx).length} questions · {totalPoints} points · 70% to pass · one submission</div>
         <button class="btn btn-primary" onclick={submit} disabled={submitting}>
           {#if submitting}<CircleNotch size={16} class="spin" /> Grading…{:else}<PaperPlaneRight size={16} /> Submit for grading{/if}
         </button>

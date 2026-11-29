@@ -31,6 +31,10 @@
   export function getAnswer() {
     return value;
   }
+  export function restore(saved) {
+    value = typeof saved?.answer === 'string' ? saved.answer : '';
+    result = { correct: saved.score >= saved.points, score: saved.score, points: saved.points };
+  }
 </script>
 
 <QuestionShell {block} {index} {result} kind="Math">
