@@ -18,13 +18,15 @@
   let readPct = $state(0);
   let lessonEl = $state();
   let threads = $state(null); // "Ask about this" section threads
+  let notes = $state(null); // Sam's section notes
 
   async function loadThreads() {
-    try {
-      threads = await api.get(`/api/lessons/${id}/threads`);
-    } catch {
-      threads = [];
-    }
+    const [t, n] = await Promise.all([api.get(`/api/lessons/${id}/threads`).catch(() => []), api.get(`/api/lessons/${id}/notes`).catch(() => [])]);
+    threads = t;
+    notes = n;
+  }
+  function onnotes(anchor, list) {
+    notes = [...(notes ?? []).filter((n) => n.anchor !== anchor), ...list];
   }
   function onthread(anchor, t) {
     const rest = (threads ?? []).filter((x) => x.anchor !== anchor);
@@ -67,9 +69,8 @@
         timer = setTimeout(() => load(), 2500);
       } else if (lesson.genStatus === 'ready' && assessment) {
         attempts = await api.get(`/api/lessons/${id}/attempts`);
-      } else if (lesson.genStatus === 'ready' && threads === null) {
-        loadThreads();
       }
+      if (lesson.genStatus === 'ready' && threads === null) loadThreads();
       if (first || lesson.genStatus === 'ready') loadCourse(l.courseId);
     } catch (e) {
       error = e.message;
@@ -81,6 +82,7 @@
     lesson = null;
     attempts = [];
     threads = null;
+    notes = null;
     load(true);
   });
   const phaseTimer = setInterval(() => (phase = (phase + 1) % phases.length), 3500);
@@ -218,7 +220,7 @@
       <article class="mt-8">
         {#key lesson.id}
           {#if lessonEl}<LessonRail root={lessonEl} lessonId={lesson.id} initialRead={lesson.readPct} resume={lesson.resume} completed={lesson.progress === 'completed'} />{/if}
-          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} onreview={review} {threads} {onthread} />
+          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} onsubmitted={submitted} {onsolved} onreview={review} {threads} {onthread} {notes} {onnotes} />
         {/key}
       </article>
 

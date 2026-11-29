@@ -1,7 +1,7 @@
 <script>
   // ⌘K / Ctrl+K: jump to any page, course or lesson.
   import { tick } from 'svelte';
-  import { MagnifyingGlass, SquaresFour, Plus, ChatCircle, Code, Sigma, GearSix, BookOpen, Flask, ListChecks, Exam, ArrowElbowDownLeft, ArrowCounterClockwise, GraduationCap } from 'phosphor-svelte';
+  import { MagnifyingGlass, SquaresFour, Plus, ChatCircle, Code, Sigma, GearSix, BookOpen, Flask, ListChecks, Exam, ArrowElbowDownLeft, ArrowCounterClockwise, GraduationCap, Notebook } from 'phosphor-svelte';
   import { api } from '../lib/api.js';
   import { app } from '../lib/state.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
@@ -18,6 +18,7 @@
     { label: 'Tutor chat', href: '/chat', icon: ChatCircle, group: 'Go to' },
     { label: 'Code Lab', href: '/code', icon: Code, group: 'Go to' },
     { label: 'Math Lab', href: '/math', icon: Sigma, group: 'Go to' },
+    { label: 'Notes', href: '/notes', icon: Notebook, group: 'Go to' },
     { label: 'Transcript & GPA', href: '/transcript', icon: GraduationCap, group: 'Go to' },
     { label: 'Settings', href: '/settings', icon: GearSix, group: 'Go to' },
   ];

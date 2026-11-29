@@ -16,6 +16,7 @@
   import PracticeLab from './pages/PracticeLab.svelte';
   import Settings from './pages/Settings.svelte';
   import Transcript from './pages/Transcript.svelte';
+  import Notes from './pages/Notes.svelte';
 
   let lessonCourseId = $state(null);
   let palette = $state();
@@ -81,6 +82,8 @@
         <Settings />
       {:else if route.name === 'transcript'}
         <Transcript />
+      {:else if route.name === 'notes'}
+        <Notes />
       {/if}
     </div>
     {/key}

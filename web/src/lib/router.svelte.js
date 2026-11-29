@@ -14,6 +14,7 @@ const table = [
   ['/math/:id', 'math'],
   ['/settings', 'settings'],
   ['/transcript', 'transcript'],
+  ['/notes', 'notes'],
 ];
 
 function match(path) {

@@ -220,6 +220,35 @@ func TestAPI(t *testing.T) {
 		t.Fatal("section thread leaked into the main chat list")
 	}
 
+	// Notes: create, list per lesson, search, edit, export, delete.
+	if code, _ := c.do("POST", "/api/notes", map[string]any{"lessonId": lessonID, "body": "   "}); code != 400 {
+		t.Fatalf("empty note: %d", code)
+	}
+	code, note := c.do("POST", "/api/notes", map[string]any{"lessonId": lessonID, "anchor": "b0s1", "heading": "Kernels", "quote": "ker T", "body": "The kernel is a **subspace**"})
+	if code != 200 {
+		t.Fatalf("create note: %d %v", code, note)
+	}
+	noteID := itoa(int64(note["id"].(float64)))
+	if _, ln := c.do("GET", "/api/lessons/"+itoa(lessonID)+"/notes", nil); !strings.Contains(mustJSON(ln["list"]), "subspace") {
+		t.Fatalf("lesson notes: %v", ln)
+	}
+	if _, hit := c.do("GET", "/api/notes?q=SUBSPACE", nil); !strings.Contains(mustJSON(hit["list"]), `"courseTitle":"API test course"`) {
+		t.Fatalf("note search: %v", hit)
+	}
+	if _, miss := c.do("GET", "/api/notes?q=zzz-no-match", nil); mustJSON(miss["list"]) != "[]" {
+		t.Fatalf("note search should miss: %v", miss)
+	}
+	if code, up := c.do("PUT", "/api/notes/"+noteID, map[string]string{"body": "edited note"}); code != 200 || up["body"] != "edited note" {
+		t.Fatalf("edit note: %d %v", code, up)
+	}
+	if _, exp := c.do("GET", "/api/notes/export", nil); !strings.Contains(exp["body"].(string), "## ") ||
+		!strings.Contains(exp["body"].(string), "### L1") || !strings.Contains(exp["body"].(string), "> ker T") || !strings.Contains(exp["body"].(string), "edited note") {
+		t.Fatalf("export: %v", exp["body"])
+	}
+	if code, _ := c.do("DELETE", "/api/notes/"+noteID, nil); code != 200 {
+		t.Fatalf("delete note: %d", code)
+	}
+
 	// Error log endpoints work.
 	if code, _ := c.do("GET", "/api/errors", nil); code != 200 {
 		t.Fatalf("errors list: %d", code)
