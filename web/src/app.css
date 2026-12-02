@@ -415,3 +415,31 @@ kbd {
   main.lesson-rail-on { scrollbar-width: none; }
   main.lesson-rail-on::-webkit-scrollbar { display: none; }
 }
+
+/* ---------- figure blocks ---------- */
+.fig-label {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.fig-tip {
+  position: absolute;
+  top: 8px;
+  z-index: 5;
+  transform: translate(12px, 0);
+  pointer-events: none;
+  min-width: 96px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--elevated);
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+.fig-diagram svg {
+  max-width: 100%;
+  height: auto;
+}

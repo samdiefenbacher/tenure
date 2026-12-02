@@ -68,6 +68,8 @@
       }
       if (lesson.genStatus === 'generating') {
         timer = setTimeout(() => load(), 2500);
+      } else if (lesson.verifying) {
+        timer = setTimeout(() => load(), 4000); // questions are being double-checked; pick up the checked version
       } else if (lesson.genStatus === 'ready' && assessment) {
         attempts = await api.get(`/api/lessons/${id}/attempts`);
       }
@@ -219,10 +221,17 @@
           {/if}
         </div>
       {/if}
+      {#if lesson.verifying}
+        <div class="glass mt-6 flex items-center gap-3 p-4 text-sm">
+          <CircleNotch size={16} class="spin shrink-0 text-[var(--brand)]" />
+          <span><span class="font-medium">Double-checking this {KIND_LABEL[lesson.kind]?.toLowerCase() ?? 'lesson'}'s questions.</span>
+            <span class="text-[var(--muted)]">An independent solver is re-working every answer key{assessment ? '. The questions appear once it finishes.' : ', and anything wrong is fixed in place.'}</span></span>
+        </div>
+      {/if}
       <article class="mt-8">
         {#key lesson.id}
           {#if lessonEl}<LessonRail root={lessonEl} lessonId={lesson.id} initialRead={lesson.readPct} resume={lesson.resume} completed={lesson.progress === 'completed'} />{/if}
-          <Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} submission={graded} onsubmitted={submitted} {onsolved} onreview={review} {threads} {onthread} {notes} {onnotes} />
+          {#if !(assessment && lesson.verifying)}<Blocks {content} ctx={{ lessonId: lesson.id }} {assessment} submission={graded} onsubmitted={submitted} {onsolved} onreview={review} {threads} {onthread} {notes} {onnotes} />{/if}
         {/key}
       </article>
 

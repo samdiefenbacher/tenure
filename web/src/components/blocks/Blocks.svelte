@@ -10,6 +10,10 @@
   import MathQ from './MathQ.svelte';
   import ShortQ from './ShortQ.svelte';
   import CodeQ from './CodeQ.svelte';
+  import Plot from './Plot.svelte';
+  import Chart from './Chart.svelte';
+  import Venn from './Venn.svelte';
+  import Diagram from './Diagram.svelte';
   import Ring from '../Ring.svelte';
   import SectionPanel from '../SectionPanel.svelte';
   import { splitSections } from '../../lib/sections.js';
@@ -23,6 +27,7 @@
   let reviewing = $state(false);
   const blocks = $derived(content?.blocks ?? []);
   const QUESTION = { mcq: MCQ, math: MathQ, short: ShortQ, code: CodeQ };
+  const FIGURE = { plot: Plot, chart: Chart, venn: Venn, diagram: Diagram };
 
   let refs = $state({});
   let submitting = $state(false);
@@ -105,6 +110,9 @@
           <Callout block={b} />
         {:else if b.type === 'flashcards'}
           <Flashcards block={b} />
+        {:else if FIGURE[b.type]}
+          {@const F = FIGURE[b.type]}
+          <F block={b} />
         {:else if QUESTION[b.type]}
           {@const Q = QUESTION[b.type]}
           <Q bind:this={refs[i]} block={b} {ctx} {assessment} locked={!!final} index={questionIdx[i]} {onsolved} />

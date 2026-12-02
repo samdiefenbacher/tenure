@@ -139,6 +139,7 @@ type Lesson struct {
 	BestScore *float64        `json:"bestScore"`
 	ReadPct   float64         `json:"readPct"`          // furthest point read, 0-100
 	Resume    json.RawMessage `json:"resume,omitempty"` // {block, offset, pct}: where to pick up again
+	Verifying bool            `json:"verifying,omitempty"` // its questions are being double-checked right now
 }
 
 // OutlineModule / OutlineLesson describe a course skeleton to insert.
@@ -921,5 +922,11 @@ func (s *Store) GetError(ctx context.Context, id int64) (*ErrorEntry, error) {
 
 func (s *Store) ClearErrors(ctx context.Context) error {
 	_, err := s.db.Exec(ctx, `DELETE FROM error_log`)
+	return err
+}
+
+// ReplaceLessonContent swaps a lesson's content only if it is still exactly old (it wasn't regenerated meanwhile).
+func (s *Store) ReplaceLessonContent(ctx context.Context, id int64, old, content []byte) error {
+	_, err := s.db.Exec(ctx, `UPDATE lessons SET content=$3 WHERE id=$1 AND gen_status='ready' AND content=$2::jsonb`, id, old, content)
 	return err
 }

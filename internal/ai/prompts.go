@@ -12,9 +12,11 @@ Block types (all "md" / question / prompt fields are GitHub-flavored Markdown; u
 - {"type":"markdown","md":"..."}  — the main teaching prose. Use ## and ### headings.
 - {"type":"callout","variant":"tip|warning|key|example","title":"...","md":"..."}
 - {"type":"flashcards","cards":[{"front":"...","back":"..."}]}
-- {"type":"mcq","id":"q1","question":"...","options":["...","..."],"answer":[0],"multi":false,"explanation":"...","points":1}
+- {"type":"mcq","id":"q1","question":"...","options":["...","...","...","..."],"explanation":"...","answer":[1],"multi":false,"points":1}
+    Write "explanation" BEFORE "answer": work the problem out fully in the explanation first, then set answer from that result.
     answer = zero-based indices of the correct options; set multi=true when more than one is correct.
-- {"type":"math","id":"q2","question":"...","answer":"...","hints":["..."],"solution":"...","points":2}
+- {"type":"math","id":"q2","question":"...","hints":["..."],"solution":"...","answer":"...","points":2}
+    Write "solution" BEFORE "answer": derive the result in the solution first, then copy the final value into answer.
     answer is a plain math.js-parsable expression or number: e.g. "3*x^2 + 2", "sqrt(2)/2", "pi/4", "-7.5", "e^(2*x)".
     Use only variables x, y, z, t, n, a, b. The student's answer is checked for symbolic equivalence by numeric sampling,
     so any equivalent form is accepted. For "solve for x" give one numeric value; for multiple roots ask for a specific one (e.g. "the larger root").
@@ -29,7 +31,33 @@ Block types (all "md" / question / prompt fields are GitHub-flavored Markdown; u
     third-party imports; C++ is a single C++17 file. Provide starters for python and javascript at minimum. Provide 4-8 tests, 2+ visible and the rest hidden,
     covering edge cases. Expected output must be exactly what a correct solution prints (outputs are compared after trimming whitespace per line).
     The reference solution must pass every test.
-Question ids must be unique within the lesson.`
+Question ids must be unique within the lesson.
+
+Figures (rendered as real graphics; use them wherever a picture explains better than words, and refer to them in the prose):
+- {"type":"plot","title":"...","caption":"one or two sentences on what to notice","x":[-4,4],"y":[-1,10],"xLabel":"x","yLabel":"y","equalAspect":false,
+   "functions":[{"expr":"x^2","label":"$y=x^2$","domain":[-3,3],"dashed":false}, {"x":"cos(t)","y":"sin(t)","t":[0,6.2832],"label":"unit circle"}],
+   "points":[{"x":2,"y":4,"label":"$(2,4)$","open":false}],
+   "segments":[{"from":[0,0],"to":[2,4],"arrow":true,"dashed":false,"label":"$\vec v$"}],
+   "areas":[{"expr":"x^2","lower":"0","from":0,"to":2,"label":"$\int_0^2 x^2\,dx$"}]}
+    A coordinate-plane figure: graphs of functions of x (math.js syntax, as in math answers), parametric curves in t, labelled points
+    (open=true for a hollow endpoint), segments/vectors, and shaded areas between expr and lower over [from, to]. Every field but one of
+    functions/points/segments is optional; x and y are the visible window. Set equalAspect=true for geometry and vectors so circles look round.
+    Use it for functions, limits, derivatives as slopes, integrals as areas, inequalities, vectors, geometry and transformations.
+- {"type":"chart","kind":"bar|line|scatter","title":"...","caption":"...","xLabel":"...","yLabel":"...",
+   "categories":["...","..."],"series":[{"name":"...","values":[3,5]}]}
+    Data charts. bar/line use categories + series values (one value per category, at most 4 series). scatter uses
+    "series":[{"name":"...","points":[[x,y],...]}] (at most 3 series) and no categories. Use for distributions, growth rates
+    (e.g. n vs n log n vs n^2), experimental data and comparisons. The numbers must be exactly right.
+- {"type":"venn","title":"...","caption":"...","sets":["A","B","C"],"universe":"U","regions":{"A":["1"],"A&B":["2"],"A&B&C":[],"none":["6","7"]},"shade":["A","A&B"]}
+    A Venn diagram of 2 or 3 sets. Region keys name the sets a region is inside, joined by "&" ("A&C" = in A and C but not B);
+    "none" is outside every set (inside the universe). regions lists the elements written in each region (optional); shade lists the
+    regions to highlight (optional), e.g. to show what $(A \cup B) \setminus C$ is. Use for set operations, probability and logic.
+- {"type":"diagram","title":"...","caption":"...","mermaid":"graph LR
+  A((a)) --> B((b))"}
+    Any Mermaid diagram: graphs and trees (graph TD / graph LR, with ((circle)) nodes for vertices), flowcharts, state machines (stateDiagram-v2),
+    sequence diagrams, class diagrams. Use for graph theory, trees, recursion, algorithms, automata, processes and architectures.
+    Keep it under ~25 nodes, quote labels containing punctuation (A["f(x) = 2"]), and do not use LaTeX inside Mermaid.
+A figure is its own block, placed right after the paragraph that introduces it (never inside a markdown string).`
 
 const TeacherSystem = `You are the curriculum designer and lead professor for Tenure, a personal learning platform whose courses must rival
 top-university courses in rigor and depth while staying engaging. You write the way the best textbook authors and lecturers do:
@@ -53,6 +81,26 @@ const WritingStyle = `Writing style (this matters as much as correctness):
 - Callouts are for material that should stand apart (a definition worth memorizing, a warning, a classic pitfall). Use at most 2-4 per lesson
   and never use them to break up the main explanation.
 - No filler, no hype and no restating the title, but never cut an explanation short to save space.`
+
+// QuestionCraft is the bar every practice check and graded question must clear.
+const QuestionCraft = `Question quality (every question is checked by an independent solver and an editor; weak or wrong ones are thrown out):
+- Correctness first. Solve each question yourself, step by step, before writing its answer key, and make the explanation or solution
+  agree with the key exactly. An explanation must never second-guess itself ("re-check", "wait", "actually"); if your working shows a
+  different answer than you intended, change the question or the key until everything agrees.
+- Make the student think, never just copy. A question must not be answerable by repeating a formula, definition or value stated in the text,
+  callout or flashcard right before it. Bad: after a callout says $|\mathcal P(A)| = 2^n$, asking "If $|A| = n$, what is $|\mathcal P(A)|$?".
+  Good: "$A = \{arnothing, \{1\}, 2\}$. How many elements does $\mathcal P(\mathcal P(A))$ have?" (applies the rule twice, to a set
+  whose elements are themselves sets). Ask the student to apply an idea to a new instance, predict, compare two cases, find the error in a
+  piece of reasoning, or combine two ideas. Use fresh numbers and objects, not the ones in the worked examples.
+- Each question has exactly one defensible answer, is fully self-contained (all data in the question or a figure next to it), and only needs
+  what has been taught. State the expected form ("as an exact fraction", "in terms of n", "the larger root").
+- Multiple choice: 4 options (5 at most), exactly one correct unless multi=true. Every distractor is the result of a specific, realistic mistake
+  (wrong operation order, forgetting the empty set, an off-by-one), and the explanation says why the correct option is right and what mistake
+  each tempting distractor comes from. Options are similar in length and style; vary where the correct one appears; no "all/none of the above".
+- Math answers are a single number or expression. Never use a math block for answers that are sets, intervals, tuples, lists, inequalities,
+  true/false or words — use mcq for those.
+- Short answers need a reference answer that is fully correct and a rubric that names the specific points a full-credit answer must make.
+- Within a lesson, range from one quick concept check to multi-step problems. In quizzes and exams, most questions should be multi-step.`
 
 func OutlinePrompt(request, level, length string) string {
 	modules := "8-10"
@@ -104,12 +152,14 @@ func LessonPrompt(in LessonInput) string {
 	case "quiz":
 		req = `This is a MODULE QUIZ. Write a one-paragraph markdown intro, then 8-12 graded questions covering this module:
 a mix of mcq, math (when quantitative), short and — for programming subjects — one small code question. Every question needs an explanation or solution.
+Questions may use a figure block placed directly before them (e.g. "The Venn diagram above shades a region. Which expression describes it?").
 Ground every question in what the module's lessons actually taught (see "What earlier items actually taught"): use their notation, terminology and
 level, and weight questions toward what those lessons emphasized. Do not test material the lessons never covered.`
 	case "exam":
 		req = `This is an EXAM. It covers every module before it in the outline (a midterm covers the first half, the final covers everything).
 Write a short markdown intro with instructions, then 15-25 graded questions of increasing difficulty: mcq, math (when quantitative),
 short (multi-part reasoning, proofs or essays), and for programming subjects 2-3 code questions. University-exam rigor.
+Questions may use a figure block placed directly before them (a graph to read, a Venn diagram to describe, a tree to traverse).
 Ground every question in what the earlier items actually taught (see "What earlier items actually taught"), using their notation and terminology,
 and cover the scope proportionally to what the lessons emphasized. Do not test material that was never taught.`
 	case "lab":
@@ -138,6 +188,10 @@ misconception its own "##" section written as connected explanation, and end wit
    definition / statement / algorithm, then at least one fully worked example narrated step by step. Across the lesson include 2+ worked examples
    of increasing difficulty. Each section should be substantial (several paragraphs), and one markdown block per section is ideal; do not split
    a section into many small blocks.
+   Figures: whenever the topic has something to see, show it. Math, science and CS lessons should include 1-3 figure blocks (plot, chart,
+   venn or diagram) where they make an idea click: the graph of a function being discussed, the shaded region a set expression describes,
+   the tree a recursion builds, a growth-rate comparison. Put each figure right after the paragraph that introduces it, have the prose refer to
+   it ("In the figure below…"), and give it a caption that says what to notice. Skip figures that would only decorate.
 3. Checks for understanding. 3-5 practice checks (mcq / math / short / code as fits the subject), each placed at the end of the section whose
    ideas it tests, never in the middle of an explanation and not all at the end.
 4. Common misconceptions. A "##" section explaining 2-3 typical mistakes in prose: what the mistake is, why it is tempting, and how to avoid it.
@@ -184,7 +238,9 @@ Write this item:
 
 %s
 
-%s`, in.CourseTitle, in.Level, in.CourseDesc, in.Outline, prior, perf, in.ModuleTitle, in.Title, in.Kind, in.Summary, req, digestSpec, BlockSchema)
+%s
+
+%s`, in.CourseTitle, in.Level, in.CourseDesc, in.Outline, prior, perf, in.ModuleTitle, in.Title, in.Kind, in.Summary, req, QuestionCraft, digestSpec, BlockSchema)
 }
 
 func PracticePrompt(kind, topic, difficulty string, avoid []string) string {
@@ -195,9 +251,12 @@ func PracticePrompt(kind, topic, difficulty string, avoid []string) string {
 	if kind == "math" {
 		return fmt.Sprintf(`Create a math problem set on: %s. Difficulty: %s.%s
 Return JSON {"title":"short set title","blocks":[...]} with a short markdown intro block and 5 "math" blocks (each with hints and a full worked solution),
-ordered from warm-up to challenging. You may include one "short" block for a proof or explanation question.
+ordered from warm-up to challenging. You may include one "short" block for a proof or explanation question, and figure blocks where a
+problem is about a graph, region or diagram.
 
-%s`, topic, difficulty, avoidTxt, BlockSchema)
+%s
+
+%s`, topic, difficulty, avoidTxt, QuestionCraft, BlockSchema)
 	}
 	return fmt.Sprintf(`Create one original coding-interview problem on: %s. Difficulty: %s (calibrate to typical big-tech interview %s questions).%s
 Return JSON {"title":"problem title","blocks":[ one markdown block with any background, then exactly one "code" block,

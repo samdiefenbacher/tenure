@@ -112,3 +112,15 @@ export function toTex(expr) {
     return String(expr);
   }
 }
+
+/** Compile a plot expression into a numeric function of the given variable (NaN where undefined). */
+export function compileFn(expr, variable = 'x') {
+  const c = parse(expr).compile();
+  return (v) => {
+    try {
+      return toNumber(c.evaluate({ [variable]: v }));
+    } catch {
+      return NaN;
+    }
+  };
+}

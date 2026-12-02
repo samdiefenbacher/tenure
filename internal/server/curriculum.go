@@ -87,6 +87,12 @@ func (s *Server) writeLesson(ctx context.Context, id int64, provider string) err
 		return errors.New("the model returned no content blocks")
 	}
 	finalizeBlocks(ctx, blocks)
+	if err := verifyContent(ctx, p, verifyInfo{lc.Course.Title, lc.Course.Level, lc.Lesson.Kind}, content); err != nil {
+		return fmt.Errorf("checking the answer keys: %w", err)
+	}
+	if b, _ := content["blocks"].([]any); len(b) == 0 {
+		return errors.New("nothing survived the answer-key check")
+	}
 	digest, _ := content["digest"].(string)
 	delete(content, "digest")
 	if digest == "" {

@@ -249,6 +249,13 @@ func (s *Server) handleGetLesson(w http.ResponseWriter, r *http.Request) {
 		serverErr(w, err)
 		return
 	}
+	// Lessons written before answer-key verification existed are checked the first time they're opened.
+	// Submitted quizzes and exams are part of the grade record and stay as they were.
+	if l.GenStatus == "ready" && needsVerification(l.Content) {
+		if prev, err := s.store.ListAttempts(r.Context(), l.ID); err == nil && len(prev) == 0 {
+			l.Verifying = s.startVerification(l.ID)
+		}
+	}
 	l.Content = sanitizeContent(l.Content)
 	if l.GenStatus == "ready" && l.Progress == "" {
 		s.store.SetProgress(r.Context(), l.ID, "in_progress")

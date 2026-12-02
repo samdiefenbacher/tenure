@@ -46,7 +46,15 @@ Lessons aren't written in isolation:
 - **Review lessons.** After a quiz or exam, **Review what I missed** inserts a targeted review lesson that diagnoses each mistake and adds fresh practice.
 
 ### Real practice, really checked
+- **Every answer key is independently verified.** After an item is written, a separate solver works every multiple-choice, math and
+  short-answer question without seeing the key. An editor pass then reviews each question with its key and the blind answer: it fixes
+  wrong keys, explanations that contradict themselves, ambiguous wording and "giveaway" questions whose answer was just stated above them,
+  and corrects errors in the worked examples. Anything it changes, or any disagreement it waves through, has to survive a second blind solve
+  (math answers are compared for numeric equivalence on the server), or the question is removed. Lessons written before this existed are checked
+  the first time they're opened.
 - **Question types:** multiple choice, math, short answer, coding problems and flashcards, mixed into the lessons.
+- **Figures:** lessons include real graphics where they help: function plots (with shaded areas, points and vectors), bar/line/scatter charts,
+  Venn diagrams with shaded regions, and Mermaid diagrams for graphs, trees, flowcharts and state machines.
 - **Math answers are checked for equivalence,** not string matching: `2x+2`, `2(x+1)` and `x*2 + 2` are all accepted. Input uses a proper math editor (MathLive).
 - **Short answers are graded by the AI** against a rubric, with partial credit and feedback.
 - **Code runs for real.** A server-side runner handles Python, JavaScript, Go, C++ and Java, with visible and hidden test cases. Generated tests are checked against a reference solution before you see them, and hidden tests never reach the browser.

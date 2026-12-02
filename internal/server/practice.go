@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -105,6 +106,10 @@ func (s *Server) handleGeneratePractice(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	finalizeBlocks(ctx, blocks)
+	if err := verifyContent(ctx, p, verifyInfo{"Math Lab: " + body.Topic, body.Difficulty, "problem set"}, content); err != nil {
+		serverErr(w, fmt.Errorf("checking the answer keys: %w", err))
+		return
+	}
 	title, _ := content["title"].(string)
 	if title == "" {
 		title = body.Topic
