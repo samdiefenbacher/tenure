@@ -137,8 +137,8 @@ type Lesson struct {
 	GenError  string          `json:"genError"`
 	Progress  string          `json:"progress"` // "", in_progress, completed
 	BestScore *float64        `json:"bestScore"`
-	ReadPct   float64         `json:"readPct"`          // furthest point read, 0-100
-	Resume    json.RawMessage `json:"resume,omitempty"` // {block, offset, pct}: where to pick up again
+	ReadPct   float64         `json:"readPct"`             // furthest point read, 0-100
+	Resume    json.RawMessage `json:"resume,omitempty"`    // {block, offset, pct}: where to pick up again
 	Verifying bool            `json:"verifying,omitempty"` // its questions are being double-checked right now
 }
 

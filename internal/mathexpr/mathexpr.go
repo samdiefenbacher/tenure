@@ -84,7 +84,9 @@ type fn struct {
 	f     func([]float64) float64
 }
 
-func one(f func(float64) float64) fn { return fn{[]int{1}, func(a []float64) float64 { return f(a[0]) }} }
+func one(f func(float64) float64) fn {
+	return fn{[]int{1}, func(a []float64) float64 { return f(a[0]) }}
+}
 
 var funcs = map[string]fn{
 	"sqrt": one(math.Sqrt), "cbrt": one(math.Cbrt), "abs": one(math.Abs), "exp": one(math.Exp),
@@ -96,9 +98,9 @@ var funcs = map[string]fn{
 		return math.Log(a[0])
 	}},
 	"sin": one(math.Sin), "cos": one(math.Cos), "tan": one(math.Tan),
-	"sec": one(func(x float64) float64 { return 1 / math.Cos(x) }),
-	"csc": one(func(x float64) float64 { return 1 / math.Sin(x) }),
-	"cot": one(func(x float64) float64 { return 1 / math.Tan(x) }),
+	"sec":  one(func(x float64) float64 { return 1 / math.Cos(x) }),
+	"csc":  one(func(x float64) float64 { return 1 / math.Sin(x) }),
+	"cot":  one(func(x float64) float64 { return 1 / math.Tan(x) }),
 	"asin": one(math.Asin), "acos": one(math.Acos), "atan": one(math.Atan),
 	"sinh": one(math.Sinh), "cosh": one(math.Cosh), "tanh": one(math.Tanh),
 	"floor": one(math.Floor), "ceil": one(math.Ceil), "round": one(math.Round),
